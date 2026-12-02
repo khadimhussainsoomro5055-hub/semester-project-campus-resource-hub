@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Admin | Campus Resource Hub</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="css/global.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet" href="css/admin.css">
+</head>
+
+<body>
+
+<div class="dashboard-layout">
+
+    <!-- Sidebar -->
+
+    <aside class="sidebar">
+
+        <div class="sidebar-logo">
+            <div class="logo">
+                <div id="logo-icon"></div>
+                <h2>Campus<br>Resource Hub</h2>
+            </div>
+        </div>
+
+        <nav class="sidebar-menu" id="menu"></nav>
+
+        <div class="sidebar-bottom">
+            <button class="menu-item" id="logout">
+                <i data-lucide="log-out"></i>
+                Logout
+            </button>
+        </div>
+
+        <div class="university-info">
+            <h3>Sukkur IBA University</h3>
+            <p>Knowledge • Sharing • Community</p>
+        </div>
+
+    </aside>
+
+    <!-- Main Content -->
+
+    <main class="main-content">
+
+        <header class="topbar">
+
+            <div class="search-area">
+                <div class="search-box">
+                    <i data-lucide="search"></i>
+                    <input id="search"
+                           placeholder="Search records"
+                           aria-label="Search records">
+                </div>
+            </div>
+
+            <div class="profile-info">
+
+                <div class="profile-avatar">A</div>
+
+                <div>
+                    <h4>Administrator</h4>
+                    <p>Administration</p>
+                </div>
+
+            </div>
+
+        </header>
+
+        <div class="dashboard-content">
+
+            <!-- Welcome Banner -->
+
+            <section class="welcome-banner">
+
+                <div class="welcome-text">
+                    <p>Campus Resource Hub</p>
+                    <h1 id="heading">Admin Dashboard</h1>
+                    <h3>Manage academic resources and student activity.</h3>
+                </div>
+
+            </section>
+
+            <!-- Statistics -->
+
+            <section id="stats" class="admin-stats"></section>
+
+            <!-- Records -->
+
+            <section class="content-card admin-panel">
+
+                <div class="section-heading">
+
+                    <h2 id="tableTitle">
+                        Pending Resource Approvals
+                    </h2>
+
+                    <select id="filter" aria-label="Filter status">
+                    </select>
+
+                </div>
+
+                <div class="table-wrap">
+
+                    <table>
+                        <thead id="thead"></thead>
+                        <tbody id="tbody"></tbody>
+                    </table>
+
+                </div>
+
+                <p id="empty" hidden>No records found.</p>
+                <p id="count"></p>
+                <p id="message" role="status"></p>
+
+            </section>
+
+            <p class="demo-note">
+                Frontend demonstration — browser data only.
+            </p>
+
+        </div>
+
+    </main>
+
+</div>
+
+<!-- Record Details -->
+
+<dialog id="details">
+
+    <h2>Record Details</h2>
+
+    <dl id="detailBody"></dl>
+
+    <button id="closeDetails">Close</button>
+
+</dialog>
+
+<script src="https://unpkg.com/lucide@latest"></script>
+<script src="js/common.js"></script>
+<script src="js/admin.js"></script>
+
+</body>
+</html>

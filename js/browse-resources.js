@@ -1,4 +1,3 @@
-
 // Get HTML elements
 let search = document.querySelector(".browse-search input");
 let topSearch = document.querySelector(".search-box input");
@@ -59,8 +58,14 @@ function filterResources() {
     } else if (sort.value === "downloads") {
 
         filteredCards.sort(function(a, b) {
-            let downloadsA = parseInt(a.querySelector(".download-info").textContent);
-            let downloadsB = parseInt(b.querySelector(".download-info").textContent);
+
+            let downloadsA = parseInt(
+                a.querySelector(".download-info").textContent
+            ) || 0;
+
+            let downloadsB = parseInt(
+                b.querySelector(".download-info").textContent
+            ) || 0;
 
             return downloadsB - downloadsA;
         });
@@ -69,8 +74,13 @@ function filterResources() {
 
         filteredCards.sort(function(a, b) {
 
-            let dateA = new Date(a.querySelectorAll(".resource-meta span")[1].textContent.trim());
-            let dateB = new Date(b.querySelectorAll(".resource-meta span")[1].textContent.trim());
+            let dateA = new Date(
+                a.querySelectorAll(".resource-meta span")[1].textContent.trim()
+            );
+
+            let dateB = new Date(
+                b.querySelectorAll(".resource-meta span")[1].textContent.trim()
+            );
 
             return sort.value === "newest"
                 ? dateB - dateA
@@ -80,23 +90,28 @@ function filterResources() {
 
     }
 
-    // Hide all cards first
-    cards.forEach(function(card) {
-        card.hidden = true;
-    });
-
     // Display results count
     results.textContent = filteredCards.length === 0
         ? "No resources found"
         : "Showing " + filteredCards.length + " results";
 
-    // Show current page
     showPage(filteredCards);
 }
 
 
 // Pagination
 function showPage(filteredCards) {
+
+    // Hide all cards
+    cards.forEach(function(card) {
+        card.hidden = true;
+        card.style.display = "none";
+    });
+
+    // Arrange cards according to sorting
+    filteredCards.forEach(function(card) {
+        grid.appendChild(card);
+    });
 
     let totalPages = Math.ceil(filteredCards.length / perPage);
 
@@ -111,6 +126,7 @@ function showPage(filteredCards) {
 
         if (index >= start && index < end) {
             card.hidden = false;
+            card.style.display = "";
         }
 
     });
@@ -130,6 +146,7 @@ function showPage(filteredCards) {
         }
 
         link.onclick = function(event) {
+
             event.preventDefault();
 
             currentPage = i;
@@ -163,21 +180,30 @@ function topBarSearch() {
 
 // Event listeners
 search.oninput = function() {
+
     currentPage = 1;
     filterResources();
+
 };
 
-category.onchange = department.onchange = semester.onchange = sort.onchange = function() {
+category.onchange =
+department.onchange =
+semester.onchange =
+sort.onchange = function() {
+
     currentPage = 1;
     filterResources();
+
 };
 
 searchButton.onclick = topBarSearch;
 
 topSearch.onkeydown = function(event) {
+
     if (event.key === "Enter") {
         topBarSearch();
     }
+
 };
 
 
@@ -186,11 +212,15 @@ let gridBtn = document.querySelector(".grid-view");
 let listBtn = document.querySelector('[aria-label="List View"]');
 
 gridBtn.onclick = function() {
+
     grid.style.gridTemplateColumns = "";
+
 };
 
 listBtn.onclick = function() {
+
     grid.style.gridTemplateColumns = "1fr";
+
 };
 
 
@@ -206,6 +236,8 @@ bookmarks.forEach(function(bookmark) {
         let icon = bookmark.querySelector("svg");
 
         bookmark.classList.toggle("saved");
+
+        if (!icon) return;
 
         if (bookmark.classList.contains("saved")) {
             icon.style.fill = "#F59E0B";
