@@ -45,7 +45,11 @@ resources.forEach(function(resource) {
     details.className = "book-details";
 
     let status = document.createElement("span");
-    status.className = "status pending";
+    status.className = "status " + (
+    resource.status === "Approved" ? "approved" :
+    resource.status === "Rejected" ? "rejected" :
+    "pending"
+);
     status.textContent = resource.status === "Pending Approval"
         ? "Pending"
         : resource.status;
@@ -204,3 +208,8 @@ sortFilter.onchange = function() {
 
 // Load uploads
 filterUploads();
+window.addEventListener("storage", function (event) {
+    if (event.key === "resources") {
+        location.reload();
+    }
+});

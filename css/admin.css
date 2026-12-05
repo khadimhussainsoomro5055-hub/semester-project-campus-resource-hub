@@ -1,0 +1,133 @@
+/* Sidebar */
+
+#menu button,
+#logout {
+    width: 100%;
+    text-align: left;
+    border: 0;
+    cursor: pointer;
+    font: inherit;
+}
+
+#menu button:not(.active),
+#logout {
+    background: transparent;
+}
+
+#menu svg,
+#logout svg {
+    width: 19px;
+    height: 19px;
+    flex-shrink: 0;
+}
+
+/* Statistics */
+
+.admin-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+}
+
+.admin-stat {
+    background: var(--color-surface, white);
+    border: 1px solid var(--color-border, #e1e9f5);
+    border-radius: 12px;
+    padding: 18px;
+}
+
+.admin-stat strong {
+    display: block;
+    font-size: 28px;
+    margin-top: 8px;
+}
+
+.admin-stat span,
+.demo-note,
+#count {
+    color: var(--color-text-muted, #64748b);
+    font-size: 13px;
+}
+
+/* Records Table */
+
+.admin-panel {
+    padding: 18px;
+}
+
+.table-wrap {
+    overflow-x: auto;
+}
+
+.admin-panel table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.admin-panel th,
+.admin-panel td {
+    padding: 14px 10px;
+    text-align: left;
+    border-bottom: 1px solid var(--color-border, #e1e9f5);
+}
+
+.admin-panel th {
+    background: var(--color-tag-bg, #eef5ff);
+    text-transform: capitalize;
+}
+
+/* Buttons and Filters */
+
+.admin-panel button,
+#closeDetails,
+#filter {
+    border: 1px solid var(--color-border, #e1e9f5);
+    border-radius: 7px;
+    padding: 8px 10px;
+    background: white;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+}
+
+.admin-panel button {
+    margin: 3px;
+}
+
+.admin-panel .approve {
+    color: #087b50;
+}
+
+.admin-panel .danger {
+    color: #b42318;
+}
+
+/* Record Details */
+
+#details {
+    border: 1px solid #e1e9f5;
+    border-radius: 12px;
+    padding: 24px;
+    max-width: 90vw;
+    color: inherit;
+}
+
+#details dt {
+    font-weight: 700;
+    margin-top: 8px;
+}
+
+#details dd {
+    margin: 4px 0;
+    overflow-wrap: anywhere;
+}
+
+/* Responsive Layout */
+
+@media (max-width: 1000px) {
+    .admin-stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
