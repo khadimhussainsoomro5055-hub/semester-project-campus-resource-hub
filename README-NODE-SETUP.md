@@ -75,3 +75,7 @@ All API routes except login, registration, password reset, and health require an
 - This is the first backend integration stage. The existing page scripts still need to be migrated from localStorage/demo data to these APIs and tested page-by-page.
 - Uploaded documents are stored under `uploads/resources`; the database stores their metadata and path. Do not expose the uploads folder through static hosting.
 - For production deployment, use HTTPS, a strong session secret, secure cookie settings, backups, and a proper SMTP account configuration.
+
+
+## Password reset
+The login page's Forgot Password form emails a time-limited link. The link opens `reset-password.html`, where the user chooses a new password. Reset tokens are stored as SHA-256 hashes and expire after 30 minutes.
