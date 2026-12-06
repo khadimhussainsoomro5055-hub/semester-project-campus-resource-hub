@@ -132,9 +132,9 @@ Administrators can:
 | HTML5 | Frontend structure |
 | CSS3 | Frontend styling |
 | JavaScript | Client-side functionality |
-| PHP | Backend development |
+| Node.js + Express.js | Backend development and API routing |
 | MySQL / MariaDB | Database management |
-| XAMPP | Local development environment |
+| XAMPP | Local MySQL development environment |
 | Git | Version control |
 | GitHub | Source code management |
 

@@ -1,0 +1,85 @@
+const db = require("../config/database");
+
+exports.list = async (req, res, next) => {
+  try {
+    const search = `%${String(req.query.search || "").trim()}%`;
+    const [rows] = await db.execute(
+      `SELECT b.id, b.title, b.author, b.condition_label, b.description, b.availability, b.created_at,
+              u.full_name AS owner
+       FROM book_listings b JOIN users u ON u.id = b.user_id
+       WHERE b.status = 'active' AND b.availability = 'available'
+         AND (b.title LIKE ? OR b.author LIKE ?) ORDER BY b.created_at DESC`,
+      [search, search]
+    );
+    res.json({ success: true, books: rows });
+  } catch (error) { next(error); }
+};
+
+exports.create = async (req, res, next) => {
+  try {
+    const { title, author = "", condition = "good", description = "" } = req.body;
+    if (!title.trim()) return res.status(400).json({ success: false, message: "Book title is required." });
+    const [result] = await db.execute(
+      "INSERT INTO book_listings (user_id, title, author, condition_label, description) VALUES (?, ?, ?, ?, ?)",
+      [req.session.user.id, title.trim(), author.trim(), condition, description.trim()]
+    );
+    res.status(201).json({ success: true, bookId: result.insertId, message: "Book listing created." });
+  } catch (error) { next(error); }
+};
+
+exports.requestBook = async (req, res, next) => {
+  try {
+    const bookId = Number(req.params.id);
+    const borrowerId = req.session.user.id;
+    const [books] = await db.execute("SELECT id, user_id, title, availability FROM book_listings WHERE id = ? AND status = 'active'", [bookId]);
+    const book = books[0];
+    if (!book || book.availability !== "available") return res.status(404).json({ success: false, message: "This book is not available." });
+    if (book.user_id === borrowerId) return res.status(400).json({ success: false, message: "You cannot request your own book." });
+    const [existing] = await db.execute(
+      "SELECT id FROM book_requests WHERE book_id = ? AND borrower_id = ? AND status IN ('pending','accepted')",
+      [bookId, borrowerId]
+    );
+    if (existing.length) return res.status(409).json({ success: false, message: "You already have an active request for this book." });
+    const [result] = await db.execute(
+      "INSERT INTO book_requests (book_id, owner_id, borrower_id, message) VALUES (?, ?, ?, ?)",
+      [bookId, book.user_id, borrowerId, String(req.body.message || "").trim()]
+    );
+    await db.execute(
+      "INSERT INTO notifications (user_id, title, message, type) VALUES (?, 'New book request', ?, 'book_request')",
+      [book.user_id, `A student requested to borrow “${book.title}”.`]
+    );
+    res.status(201).json({ success: true, requestId: result.insertId, message: "Borrowing request sent." });
+  } catch (error) { next(error); }
+};
+
+exports.myRequests = async (req, res, next) => {
+  try {
+    const [rows] = await db.execute(
+      `SELECT br.id, br.status, br.message, br.created_at, b.title, owner.full_name AS owner, borrower.full_name AS borrower
+       FROM book_requests br JOIN book_listings b ON b.id = br.book_id
+       JOIN users owner ON owner.id = br.owner_id JOIN users borrower ON borrower.id = br.borrower_id
+       WHERE br.borrower_id = ? OR br.owner_id = ? ORDER BY br.created_at DESC`,
+      [req.session.user.id, req.session.user.id]
+    );
+    res.json({ success: true, requests: rows });
+  } catch (error) { next(error); }
+};
+
+exports.respond = async (req, res, next) => {
+  try {
+    const status = req.body.status;
+    if (!["accepted", "rejected"].includes(status)) return res.status(400).json({ success: false, message: "Invalid response." });
+    const [result] = await db.execute(
+      "UPDATE book_requests SET status = ?, responded_at = NOW() WHERE id = ? AND owner_id = ? AND status = 'pending'",
+      [status, req.params.id, req.session.user.id]
+    );
+    if (!result.affectedRows) return res.status(404).json({ success: false, message: "Pending request not found." });
+    const [rows] = await db.execute("SELECT borrower_id, book_id FROM book_requests WHERE id = ?", [req.params.id]);
+    await db.execute(
+      "INSERT INTO notifications (user_id, title, message, type) VALUES (?, 'Book request update', ?, 'book_request')",
+      [rows[0].borrower_id, `Your borrowing request was ${status}.`]
+    );
+    if (status === "accepted") await db.execute("UPDATE book_listings SET availability = 'unavailable' WHERE id = ?", [rows[0].book_id]);
+    res.json({ success: true, message: `Request ${status}.` });
+  } catch (error) { next(error); }
+};
