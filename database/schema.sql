@@ -131,3 +131,10 @@ INSERT IGNORE INTO categories (name, description) VALUES
 ('Laboratory Manuals', 'Lab manuals and practical material'),
 ('Presentations', 'Lecture presentations and slides'),
 ('Other', 'Other relevant academic resources');
+
+-- Student profile fields collected during registration.
+ALTER TABLE users
+  ADD COLUMN IF NOT EXISTS department VARCHAR(120) NULL,
+  ADD COLUMN IF NOT EXISTS program VARCHAR(80) NULL,
+  ADD COLUMN IF NOT EXISTS semester VARCHAR(30) NULL,
+  ADD COLUMN IF NOT EXISTS phone VARCHAR(40) NULL;
