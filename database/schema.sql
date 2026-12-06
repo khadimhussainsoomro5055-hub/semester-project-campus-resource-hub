@@ -7,6 +7,10 @@ CREATE TABLE IF NOT EXISTS users (
   full_name VARCHAR(120) NOT NULL,
   email VARCHAR(190) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
+  department VARCHAR(120) NULL,
+  program VARCHAR(80) NULL,
+  semester VARCHAR(30) NULL,
+  phone VARCHAR(40) NULL,
   role ENUM('student','admin') NOT NULL DEFAULT 'student',
   status ENUM('active','suspended','pending') NOT NULL DEFAULT 'active',
   profile_photo VARCHAR(500) NULL,
@@ -131,10 +135,3 @@ INSERT IGNORE INTO categories (name, description) VALUES
 ('Laboratory Manuals', 'Lab manuals and practical material'),
 ('Presentations', 'Lecture presentations and slides'),
 ('Other', 'Other relevant academic resources');
-
--- Student profile fields collected during registration.
-ALTER TABLE users
-  ADD COLUMN IF NOT EXISTS department VARCHAR(120) NULL,
-  ADD COLUMN IF NOT EXISTS program VARCHAR(80) NULL,
-  ADD COLUMN IF NOT EXISTS semester VARCHAR(30) NULL,
-  ADD COLUMN IF NOT EXISTS phone VARCHAR(40) NULL;
