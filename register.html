@@ -17,17 +17,16 @@
 <body>
 <div class="register-container">
 
-    <header class="register-header">
-        <div class="brand-mark">
-            <img src="images/register-page-logo.png" alt="IBA Logo">
-        </div>
-
-        <h1>Campus <span>Resource Hub</span></h1>
-        <h3>Sukkur IBA University</h3>
-        <p>Share <span>•</span> Access <span>•</span> Learn <span>•</span> Grow</p>
-    </header>
-
     <main class="register-box">
+        <header class="register-header">
+            <div class="brand-mark">
+                <img src="images/iba-white-logo.png" alt="Sukkur IBA University">
+            </div>
+
+            <h1>Campus <span>Resource Hub</span></h1>
+            <h3>Sukkur IBA University</h3>
+            <p>Share <span>•</span> Access <span>•</span> Learn <span>•</span> Grow</p>
+        </header>
 
         <div class="register-heading">
             <h2>Create Your Account</h2>
@@ -184,7 +183,7 @@
 
             </div>
 
-            <!-- Semester and Phone -->
+            <!-- Semester and Email OTP -->
             <div class="form-row">
 
                 <div class="form-group">
@@ -210,22 +209,29 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="phone">
-                        Phone Number <span class="optional">(Optional)</span>
-                    </label>
+                    <label for="email-otp">Email OTP</label>
 
-                    <div class="input-box">
-                        <span class="input-icon">
-                            <i data-lucide="phone" style="width:18px;height:18px;"></i>
-                        </span>
+                    <div class="otp-control">
+                        <div class="input-box">
+                            <span class="input-icon">
+                                <i data-lucide="key-round" style="width:18px;height:18px;"></i>
+                            </span>
 
-                        <input
-                            type="tel"
-                            id="phone"
-                            name="phone"
-                            placeholder="Enter your phone number"
-                        >
+                            <input
+                                type="text"
+                                id="email-otp"
+                                name="email_otp"
+                                inputmode="numeric"
+                                autocomplete="one-time-code"
+                                maxlength="6"
+                                placeholder="Enter OTP"
+                            >
+                        </div>
+                        <button type="button" class="verify-email-button" id="verifyEmailButton">
+                            Verify Email
+                        </button>
                     </div>
+                    <small class="verification-status" id="emailVerificationStatus" aria-live="polite"></small>
                 </div>
 
             </div>

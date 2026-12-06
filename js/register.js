@@ -1,4 +1,15 @@
 const registerForm = document.querySelector("#registerForm");
+const verifyEmailButton = document.querySelector("#verifyEmailButton");
+const emailVerificationStatus = document.querySelector("#emailVerificationStatus");
+
+if (verifyEmailButton && emailVerificationStatus) {
+  verifyEmailButton.addEventListener("click", () => {
+    const email = document.querySelector("#email");
+    emailVerificationStatus.textContent = email.checkValidity() && email.value.trim()
+      ? "Email OTP verification is not configured yet."
+      : "Enter a valid university email first.";
+  });
+}
 
 if (registerForm) {
   registerForm.addEventListener("submit", async event => {
@@ -12,7 +23,6 @@ if (registerForm) {
     const department = document.querySelector("#department").value;
     const program = document.querySelector("#program").value;
     const semester = document.querySelector("#semester").value;
-    const phone = document.querySelector("#phone").value.trim();
     const terms = document.querySelector("#terms").checked;
 
     if (!fullname || !email || !confirmEmail || !password || !confirmPassword || !department || !program || !semester) {
@@ -34,7 +44,7 @@ if (registerForm) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "same-origin",
-        body: JSON.stringify({ fullname, email, password, department, program, semester, phone })
+        body: JSON.stringify({ fullname, email, password, department, program, semester })
       });
       const result = await response.json();
       if (!response.ok) {

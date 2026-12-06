@@ -227,17 +227,22 @@ function displayRecentActivity() {
 
         let icon = document.createElement("span");
         icon.className = "activity-icon";
+        let iconName;
 
         if (activity.type === "upload") {
             icon.classList.add("activity-green");
-            icon.textContent = "↑";
+            iconName = "upload";
         } else if (activity.type === "request") {
             icon.classList.add("activity-purple");
-            icon.textContent = "▤";
+            iconName = "book-open";
         } else {
             icon.classList.add("activity-red");
-            icon.textContent = "⚑";
+            iconName = "flag";
         }
+
+        let iconElement = document.createElement("i");
+        iconElement.setAttribute("data-lucide", iconName);
+        icon.appendChild(iconElement);
 
         let text = document.createElement("p");
         text.textContent = activity.text;
@@ -336,3 +341,4 @@ downloadButtons.forEach(function(button) {
 loadDashboardUser();
 displayRecentResources();
 displayRecentActivity();
+lucide.createIcons();

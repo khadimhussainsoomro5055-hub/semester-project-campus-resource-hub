@@ -3,6 +3,10 @@
    ========================================================= */
 
 .dashboard-layout {
+    --font-family: 'Manrope', sans-serif;
+    --color-info: var(--color-primary);
+    --color-avatar-text: var(--color-primary);
+    font-family: var(--font-family);
     display: flex;
     min-height: 100vh;
 }
@@ -15,6 +19,10 @@
 
 .dashboard-content {
     padding: 14px 24px 24px;
+}
+
+.content-card {
+    background-color: var(--color-white);
 }
 
 /* Dashboard welcome banner */
@@ -126,7 +134,7 @@
 }
 
 .file-pdf { background-color: var(--color-danger); }
-.file-ppt { background-color: #0875F5; }
+.file-ppt { background-color: var(--color-primary); }
 .file-green { background-color: var(--color-success); }
 .file-purple { background-color: var(--color-purple); }
 
@@ -158,9 +166,18 @@
 }
 
 .uploaded-by {
+    display: flex;
+    align-items: center;
+    gap: 5px;
     color: var(--color-text-muted);
     font-size: 11px;
     margin: 0;
+}
+
+.uploaded-by svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
 }
 
 .resource-meta {
@@ -173,10 +190,17 @@
 }
 
 .resource-meta span {
-    display: block;
+    display: flex;
+    align-items: center;
+    gap: 4px;
     margin-top: 10px;
-    color: var(--color-text);
+    color: var(--color-primary);
     font-weight: 700;
+}
+
+.download-count svg {
+    width: 14px;
+    height: 14px;
 }
 
 .download-button {
@@ -241,9 +265,16 @@
 
 .activity-icon {
     width: 23px;
-    font-size: 19px;
-    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     flex-shrink: 0;
+}
+
+.activity-icon svg {
+    width: 17px;
+    height: 17px;
+    stroke-width: 2;
 }
 
 .activity-item p {
@@ -307,14 +338,22 @@
     }
 
     .welcome-banner {
-        min-height: 160px;
-        padding: 20px;
+        min-height: 210px;
+        padding: 0;
     }
 
     .welcome-text {
-        width: 75%;
-        min-height: 0;
-        padding: 12px;
+        width: 100%;
+        min-height: 210px;
+        padding: 18px 16px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        background: linear-gradient(
+            90deg,
+            rgba(8, 98, 136, 0.96),
+            rgba(8, 98, 136, 0.82)
+        );
     }
 
     .welcome-text p {
@@ -322,7 +361,7 @@
     }
 
     .welcome-text h1 {
-        font-size: 27px;
+        font-size: 25px;
     }
 
     .welcome-text h3 {
