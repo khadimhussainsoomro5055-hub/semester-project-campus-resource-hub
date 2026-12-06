@@ -12,6 +12,7 @@ const allowed = new Set([
   "application/vnd.ms-powerpoint",
   "application/vnd.openxmlformats-officedocument.presentationml.presentation"
 ]);
+const allowedExtensions = new Set([".pdf", ".doc", ".docx", ".ppt", ".pptx"]);
 
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, root),
@@ -27,7 +28,10 @@ const uploadResource = multer({
   storage,
   limits: { fileSize: maxSize, files: 1 },
   fileFilter: (_req, file, cb) => {
-    if (!allowed.has(file.mimetype)) return cb(new Error("Only PDF, DOC, DOCX, PPT and PPTX files are allowed."));
+    const extension = path.extname(file.originalname).toLowerCase();
+    if (!allowed.has(file.mimetype) || !allowedExtensions.has(extension)) {
+      return cb(new Error("Only PDF, DOC, DOCX, PPT and PPTX files are allowed."));
+    }
     cb(null, true);
   }
 });
