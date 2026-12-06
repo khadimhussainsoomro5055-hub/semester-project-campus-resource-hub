@@ -1,95 +1,52 @@
-
-let registerForm = document.querySelector("#registerForm");
+const registerForm = document.querySelector("#registerForm");
 
 if (registerForm) {
+  registerForm.addEventListener("submit", async event => {
+    event.preventDefault();
 
-    registerForm.addEventListener("submit", function (event) {
+    const fullname = document.querySelector("#fullname").value.trim();
+    const email = document.querySelector("#email").value.trim().toLowerCase();
+    const confirmEmail = document.querySelector("#confirm-email").value.trim().toLowerCase();
+    const password = document.querySelector("#password").value;
+    const confirmPassword = document.querySelector("#confirm-password").value;
+    const department = document.querySelector("#department").value;
+    const program = document.querySelector("#program").value;
+    const semester = document.querySelector("#semester").value;
+    const phone = document.querySelector("#phone").value.trim();
+    const terms = document.querySelector("#terms").checked;
 
-        event.preventDefault();
+    if (!fullname || !email || !confirmEmail || !password || !confirmPassword || !department || !program || !semester) {
+      alert("Please complete all required fields.");
+      return;
+    }
+    if (email !== confirmEmail) return alert("Email addresses do not match.");
+    if (password !== confirmPassword) return alert("Passwords do not match.");
+    if (password.length < 8) return alert("Password must contain at least 8 characters.");
+    if (!terms) return alert("Please accept the terms and conditions.");
 
-        // Get form values
-        let name = document.querySelector("#fullname").value;
-        let email = document.querySelector("#email").value;
-        let confirmEmail = document.querySelector("#confirm-email").value;
-        let password = document.querySelector("#password").value;
-        let confirmPassword = document.querySelector("#confirm-password").value;
+    const button = registerForm.querySelector('button[type="submit"]');
+    const originalText = button.textContent;
+    button.disabled = true;
+    button.textContent = "Creating Account...";
 
-        let department = document.querySelector("#department").value;
-        let program = document.querySelector("#program").value;
-        let semester = document.querySelector("#semester").value;
-        let phone = document.querySelector("#phone").value;
-
-        let terms = document.querySelector("#terms").checked;
-
-        // Check empty fields
-        if (
-            name === "" ||
-            email === "" ||
-            confirmEmail === "" ||
-            password === "" ||
-            confirmPassword === "" ||
-            department === "" ||
-            program === "" ||
-            semester === "" ||
-            phone === ""
-        ) {
-            alert("Please fill in all fields.");
-            return;
-        }
-
-        // Check email
-        if (email !== confirmEmail) {
-            alert("Email addresses do not match.");
-            return;
-        }
-
-        // Check password
-        if (password !== confirmPassword) {
-            alert("Passwords do not match.");
-            return;
-        }
-
-        // Check terms and conditions
-        if (!terms) {
-            alert("Please accept the terms and conditions.");
-            return;
-        }
-
-        // Get existing users
-        let users = getData("users");
-
-        // Check duplicate email
-        let existingUser = users.find(function (user) {
-            return user.email === email;
-        });
-
-        if (existingUser) {
-            alert("This email is already registered.");
-            return;
-        }
-
-        // Create new user
-        let newUser = {
-            name: name,
-            email: email,
-            password: password,
-            department: department,
-            program: program,
-            semester: semester,
-            phone: phone
-        };
-
-        // Add user to array
-        users.push(newUser);
-
-        // Save users
-        saveData("users", users);
-
-        alert("Registration successful!");
-
-        // Go to login page
-        window.location.href = "login.html";
-
-    });
-
+    try {
+      const response = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ fullname, email, password, department, program, semester, phone })
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        const detail = result.errors?.[0]?.msg;
+        throw new Error(detail || result.message || "Registration failed.");
+      }
+      alert("Registration successful. A welcome email has been sent if SMTP is configured.");
+      window.location.assign(result.redirect || "/index.html");
+    } catch (error) {
+      alert(error.message);
+      button.disabled = false;
+      button.textContent = originalText;
+    }
+  });
 }
