@@ -1,0 +1,105 @@
+const fs = require("fs");
+const path = require("path");
+const db = require("../config/database");
+
+exports.create = async (req, res, next) => {
+  try {
+    if (!req.file) return res.status(400).json({ success: false, message: "Select a resource file." });
+    const { title, description = "", category_id, course = "", department = "", semester = "" } = req.body;
+    if (!title || !category_id) {
+      fs.unlink(req.file.path, () => {});
+      return res.status(400).json({ success: false, message: "Title and category are required." });
+    }
+    const [result] = await db.execute(
+      `INSERT INTO resources
+       (user_id, category_id, title, description, course, department, semester, original_file_name, stored_file_name, file_path, mime_type, file_size, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`,
+      [req.session.user.id, Number(category_id), title.trim(), description.trim(), course.trim(), department.trim(), semester,
+       req.file.originalname, req.file.filename, path.relative(path.join(__dirname, ".."), req.file.path), req.file.mimetype, req.file.size]
+    );
+    res.status(201).json({ success: true, message: "Resource uploaded and submitted for admin approval.", resourceId: result.insertId });
+  } catch (error) { if (req.file) fs.unlink(req.file.path, () => {}); next(error); }
+};
+
+exports.listApproved = async (req, res, next) => {
+  try {
+    const search = `%${String(req.query.search || "").trim()}%`;
+    const category = req.query.category ? Number(req.query.category) : null;
+    const [rows] = await db.execute(
+      `SELECT r.id, r.title, r.description, r.course, r.department, r.semester, r.original_file_name,
+              r.file_size, r.download_count, r.created_at, c.name AS category,
+              u.full_name AS uploader
+       FROM resources r JOIN categories c ON c.id = r.category_id JOIN users u ON u.id = r.user_id
+       WHERE r.status = 'approved' AND (r.title LIKE ? OR r.course LIKE ? OR r.description LIKE ?)
+         AND (? IS NULL OR r.category_id = ?)
+       ORDER BY r.created_at DESC`,
+      [search, search, search, category, category]
+    );
+    res.json({ success: true, resources: rows });
+  } catch (error) { next(error); }
+};
+
+exports.myUploads = async (req, res, next) => {
+  try {
+    const [rows] = await db.execute(
+      "SELECT id, title, original_file_name, status, created_at, download_count FROM resources WHERE user_id = ? ORDER BY created_at DESC",
+      [req.session.user.id]
+    );
+    res.json({ success: true, resources: rows });
+  } catch (error) { next(error); }
+};
+
+exports.download = async (req, res, next) => {
+  try {
+    const [rows] = await db.execute(
+      "SELECT id, user_id, file_path, original_file_name, status FROM resources WHERE id = ?",
+      [req.params.id]
+    );
+    const resource = rows[0];
+    if (!resource || (resource.status !== "approved" && resource.user_id !== req.session.user.id && req.session.user.role !== "admin")) {
+      return res.status(404).json({ success: false, message: "Resource not found." });
+    }
+    const absolutePath = path.resolve(__dirname, "..", resource.file_path);
+    if (!absolutePath.startsWith(path.resolve(__dirname, "..", "uploads") + path.sep)) {
+      return res.status(400).json({ success: false, message: "Invalid file location." });
+    }
+    await db.execute("UPDATE resources SET download_count = download_count + 1 WHERE id = ?", [resource.id]);
+    res.download(absolutePath, resource.original_file_name);
+  } catch (error) { next(error); }
+};
+
+exports.categories = async (_req, res, next) => {
+  try {
+    const [rows] = await db.execute("SELECT id, name FROM categories WHERE is_active = 1 ORDER BY name");
+    res.json({ success: true, categories: rows });
+  } catch (error) { next(error); }
+};
+
+exports.review = async (req, res, next) => {
+  try {
+    const status = req.body.status;
+    if (!["approved", "rejected"].includes(status)) return res.status(400).json({ success: false, message: "Invalid review status." });
+    const [result] = await db.execute(
+      "UPDATE resources SET status = ?, reviewed_by = ?, reviewed_at = NOW(), rejection_reason = ? WHERE id = ? AND status = 'pending'",
+      [status, req.session.user.id, status === "rejected" ? String(req.body.reason || "").trim() : null, req.params.id]
+    );
+    if (!result.affectedRows) return res.status(404).json({ success: false, message: "Pending resource not found." });
+    const [rows] = await db.execute("SELECT user_id, title FROM resources WHERE id = ?", [req.params.id]);
+    await db.execute(
+      "INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, 'resource')",
+      [rows[0].user_id, `Resource ${status}`, `Your resource “${rows[0].title}” was ${status}.`]
+    );
+    res.json({ success: true, message: `Resource ${status}.` });
+  } catch (error) { next(error); }
+};
+
+exports.pending = async (_req, res, next) => {
+  try {
+    const [rows] = await db.execute(
+      `SELECT r.id, r.title, r.description, r.original_file_name, r.created_at, u.full_name AS uploader, c.name AS category
+       FROM resources r JOIN users u ON u.id = r.user_id JOIN categories c ON c.id = r.category_id
+       WHERE r.status = 'pending' ORDER BY r.created_at ASC`
+    );
+    res.json({ success: true, resources: rows });
+  } catch (error) { next(error); }
+};
