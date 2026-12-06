@@ -27,8 +27,8 @@ exports.register = async (req, res, next) => {
 
     const passwordHash = await bcrypt.hash(password, 12);
     const [result] = await db.execute(
-      "INSERT INTO users (full_name, email, password_hash, role, status) VALUES (?, ?, ?, 'student', 'active')",
-      [fullname.trim(), normalizedEmail, passwordHash]
+      "INSERT INTO users (full_name, email, password_hash, department, program, semester, phone, role, status) VALUES (?, ?, ?, ?, ?, ?, ?, 'student', 'active')",
+      [fullname.trim(), normalizedEmail, passwordHash, req.body.department || null, req.body.program || null, req.body.semester || null, req.body.phone || null]
     );
 
     req.session.user = { id: result.insertId, fullName: fullname.trim(), email: normalizedEmail, role: "student" };
