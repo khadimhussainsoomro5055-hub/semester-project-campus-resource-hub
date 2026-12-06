@@ -44,32 +44,29 @@ app.use(session({
   }
 }));
 
-const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: "draft-7", legacyHeaders: false });
-app.use("/api/auth/login", loginLimiter);
+app.use("/api/auth/login", rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: "draft-7", legacyHeaders: false }));
 app.use("/api/auth/forgot-password", rateLimit({ windowMs: 60 * 60 * 1000, limit: 5, standardHeaders: "draft-7", legacyHeaders: false }));
-
 app.use("/api/auth", require("./routes/authRoutes"));
 app.use("/api/resources", require("./routes/resourceRoutes"));
 app.use("/api/books", require("./routes/bookRoutes"));
 
 app.get("/", (_req, res) => res.redirect("/landing-page.html"));
 
-// Protect existing HTML pages while continuing to serve their existing CSS, JS and images.
-app.get("/*.html", (req, res, next) => {
-  const page = path.basename(req.path);
-  if (PUBLIC_PAGES.has(page)) return res.sendFile(path.join(ROOT, page));
-  if (ADMIN_PAGES.has(page)) return requireAdmin(req, res, () => res.sendFile(path.join(ROOT, page)));
-  if (PROTECTED_PAGES.has(page)) return requireAuth(req, res, () => res.sendFile(path.join(ROOT, page)));
+// Only serve the three asset folders. Never expose server code, .env, database scripts or uploads.
+app.use("/css", express.static(path.join(ROOT, "css")));
+app.use("/js", express.static(path.join(ROOT, "js")));
+app.use("/images", express.static(path.join(ROOT, "images")));
+
+app.get("/:page.html", (req, res, next) => {
+  const page = `${req.params.page}.html`;
+  const file = path.join(ROOT, page);
+  if (!fs.existsSync(file) || !fs.statSync(file).isFile()) return res.status(404).send("Page not found");
+  res.setHeader("Cache-Control", "no-store");
+  if (PUBLIC_PAGES.has(page)) return res.sendFile(file);
+  if (ADMIN_PAGES.has(page)) return requireAdmin(req, res, () => res.sendFile(file));
+  if (PROTECTED_PAGES.has(page)) return requireAuth(req, res, () => res.sendFile(file));
   return res.status(404).send("Page not found");
 });
-
-app.use(express.static(ROOT, {
-  index: false,
-  dotfiles: "deny",
-  setHeaders(res, filePath) {
-    if (filePath.endsWith(".html")) res.setHeader("Cache-Control", "no-store");
-  }
-}));
 
 app.get("/api/health", async (_req, res, next) => {
   try {
