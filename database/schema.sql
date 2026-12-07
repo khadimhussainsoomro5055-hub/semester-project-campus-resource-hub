@@ -135,3 +135,15 @@ INSERT IGNORE INTO categories (name, description) VALUES
 ('Laboratory Manuals', 'Lab manuals and practical material'),
 ('Presentations', 'Lecture presentations and slides'),
 ('Other', 'Other relevant academic resources');
+
+
+CREATE TABLE IF NOT EXISTS support_messages (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT UNSIGNED NOT NULL,
+  subject VARCHAR(120) NOT NULL,
+  message TEXT NOT NULL,
+  status ENUM('open','resolved','closed') NOT NULL DEFAULT 'open',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_support_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  INDEX idx_support_status (status,created_at)
+) ENGINE=InnoDB;
