@@ -71,6 +71,19 @@ Log out and log in again so the new role is loaded into your session.
 
 All API routes except login, registration, password reset, and health require an authenticated session. Admin review routes require the admin role.
 
+## Additional APIs
+- `GET /api/system/dashboard`
+- `GET/PATCH /api/system/profile`
+- `GET/PUT /api/system/preferences`
+- `GET /api/system/notifications` and `PATCH /api/system/notifications/:id/read`
+- `POST /api/system/reports` and `GET /api/system/reports/mine`
+- `POST /api/system/support`
+- Admin: `GET /api/system/admin/overview`, `/users`, `/resources`, `/reports`, `/support`, `/books`, `/book-requests`
+- Admin actions: approve/reject resources, suspend/activate student accounts, resolve support tickets, review reports, remove book listings
+- Book requests: respond, cancel, and mark returned
+- Resource owners: remove their own resource listings
+- Password: `POST /api/auth/change-password`
+
 ## Important notes
 - This is the first backend integration stage. The existing page scripts still need to be migrated from localStorage/demo data to these APIs and tested page-by-page.
 - Uploaded documents are stored under `uploads/resources`; the database stores their metadata and path. Do not expose the uploads folder through static hosting.
