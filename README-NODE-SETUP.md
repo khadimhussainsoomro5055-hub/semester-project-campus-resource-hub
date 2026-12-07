@@ -73,10 +73,10 @@ All API routes except login, registration, password reset, and health require an
 
 ## Additional APIs
 - `GET /api/system/dashboard`
-- `GET/PATCH /api/system/profile`
+- `GET/PATCH /api/system/profile` and authenticated profile-photo upload/retrieval
 - `GET/PUT /api/system/preferences`
 - `GET /api/system/notifications` and `PATCH /api/system/notifications/:id/read`
-- `POST /api/system/reports` and `GET /api/system/reports/mine`
+- `POST /api/system/reports` and `GET /api/system/reports/mine` (academic resources and physical book listings)
 - `POST /api/system/support`
 - Admin: `GET /api/system/admin/overview`, `/users`, `/resources`, `/reports`, `/support`, `/books`, `/book-requests`
 - Admin actions: approve/reject resources, suspend/activate student accounts, resolve support tickets, review reports, remove book listings
