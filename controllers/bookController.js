@@ -1,4 +1,5 @@
 const db = require("../config/database");
+const { sendMail } = require("../config/mailer");
 
 exports.list = async (req, res, next) => {
   try {
@@ -48,6 +49,9 @@ exports.requestBook = async (req, res, next) => {
       "INSERT INTO notifications (user_id, title, message, type) VALUES (?, 'New book request', ?, 'book_request')",
       [book.user_id, `A student requested to borrow “${book.title}”.`]
     );
+    const [ownerRows]=await db.execute("SELECT email,full_name FROM users WHERE id=?",[book.user_id]);
+    if(ownerRows[0])sendMail({to:ownerRows[0].email,subject:"New physical book request",text:`Hello ${ownerRows[0].full_name}, a student has requested to borrow your book “${book.title}”. Sign in to review the request.`})
+      .catch(error=>console.error("Book request email failed:",error.message));
     res.status(201).json({ success: true, requestId: result.insertId, message: "Borrowing request sent." });
   } catch (error) { next(error); }
 };
