@@ -10,7 +10,7 @@ This branch adds the Node.js/Express backend foundation while retaining the exis
 ## 1. Create the database
 1. Start **Apache** (optional for phpMyAdmin) and **MySQL** from XAMPP.
 2. Open phpMyAdmin at http://localhost/phpmyadmin.
-3. Select the **Import** tab and import `database/schema.sql`.
+3. Select the **Import** tab and import `database/schema.sql`. If you already have the earlier database, import `database/migrations/002_registration_email_otp.sql` to add OTP storage.
 4. The script creates the `campus_resource_hub` database and its tables. For a fresh setup, import this updated schema once. If you imported an earlier version of the backend schema, first back up your database and then import `database/migrations/001_backend_completion.sql` instead.
 
 Alternatively, run the SQL file from the MySQL command line.
@@ -24,7 +24,7 @@ Alternatively, run the SQL file from the MySQL command line.
    - `DB_PASSWORD=` (blank only if your local XAMPP root account has no password)
    - `DB_NAME=campus_resource_hub`
 3. Generate a long random `SESSION_SECRET`.
-4. Set `IBA_EMAIL_DOMAINS` to the official email domain used by your university. The starter default is `iba.edu.pk`; confirm it against your actual student email addresses.
+4. Set `IBA_EMAIL_DOMAINS=iba-suk.edu.pk` for Sukkur IBA student addresses such as `khadimhussain.bssef24@iba-suk.edu.pk`.
 5. Configure Gmail SMTP:
    - Enable 2-Step Verification on the Google account.
    - Create a Google App Password.
@@ -49,7 +49,7 @@ UPDATE users SET role = 'admin' WHERE email = 'your-official-email@iba.edu.pk';
 Log out and log in again so the new role is loaded into your session.
 
 ## 5. API endpoints currently included
-- `POST /api/auth/register`
+- `POST /api/auth/send-registration-otp` (sends a 6-digit OTP; expires after 10 minutes; 60-second resend cooldown)\n- `POST /api/auth/register` (requires a valid OTP for the same email)
 - `POST /api/auth/login`
 - `POST /api/auth/logout`
 - `GET /api/auth/me`
@@ -91,7 +91,7 @@ All API routes except login, registration, password reset, and health require an
 
 
 ## Main workflow test checklist
-1. Register a student account with an approved university email domain.
+1. Request an email OTP using an `@iba-suk.edu.pk` address, enter the code, and complete student registration.
 2. Log out and log back in; verify a session survives a browser refresh.
 3. Upload a PDF/DOC/DOCX/PPT/PPTX resource; verify it appears as pending in My Uploads.
 4. Sign in as an administrator and approve the pending resource.
