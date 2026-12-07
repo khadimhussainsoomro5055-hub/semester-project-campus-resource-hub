@@ -49,6 +49,7 @@ app.use("/api/auth/forgot-password", rateLimit({ windowMs: 60 * 60 * 1000, limit
 app.use("/api/auth", require("./routes/authRoutes"));
 app.use("/api/resources", require("./routes/resourceRoutes"));
 app.use("/api/books", require("./routes/bookRoutes"));
+app.use("/api/system", require("./routes/systemRoutes"));
 
 app.get("/", (_req, res) => res.redirect("/landing-page.html"));
 
