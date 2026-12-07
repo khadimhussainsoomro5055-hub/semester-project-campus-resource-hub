@@ -93,14 +93,16 @@ CREATE TABLE IF NOT EXISTS book_requests (
 
 CREATE TABLE IF NOT EXISTS reports (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  resource_id BIGINT UNSIGNED NOT NULL,
+  resource_id BIGINT UNSIGNED NULL,
+  book_id BIGINT UNSIGNED NULL,
   reporter_id BIGINT UNSIGNED NOT NULL,
   reason VARCHAR(100) NOT NULL,
   details TEXT NULL,
   status ENUM('open','reviewed','dismissed') NOT NULL DEFAULT 'open',
   reviewed_by BIGINT UNSIGNED NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT fk_reports_resource FOREIGN KEY (resource_id) REFERENCES resources(id),
+  CONSTRAINT fk_reports_resource FOREIGN KEY (resource_id) REFERENCES resources(id) ON DELETE SET NULL,
+  CONSTRAINT fk_reports_book FOREIGN KEY (book_id) REFERENCES book_listings(id) ON DELETE SET NULL,
   CONSTRAINT fk_reports_reporter FOREIGN KEY (reporter_id) REFERENCES users(id),
   CONSTRAINT fk_reports_reviewer FOREIGN KEY (reviewed_by) REFERENCES users(id) ON DELETE SET NULL,
   INDEX idx_reports_status (status)
