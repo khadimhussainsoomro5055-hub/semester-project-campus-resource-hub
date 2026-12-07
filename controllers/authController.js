@@ -29,6 +29,7 @@ exports.sendRegistrationOtp = async (req, res, next) => {
 
     if (!process.env.SMTP_USER || !process.env.SMTP_PASS) return res.status(503).json({ success: false, message: "Email service is not configured. Ask the administrator to configure Gmail SMTP." });
 
+    await db.execute("UPDATE registration_otps SET used_at = NOW() WHERE email = ? AND used_at IS NULL", [email]);
     const otp = String(crypto.randomInt(100000, 1000000));
     const otpHash = crypto.createHash("sha256").update(otp).digest("hex");
     await db.execute(
