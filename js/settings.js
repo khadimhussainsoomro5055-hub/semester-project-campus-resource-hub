@@ -8,7 +8,7 @@
   groups.forEach(([selector,key])=>document.querySelectorAll(selector).forEach((input,index)=>{const values=preferences[key]||{};input.checked=Object.values(values)[index]??input.checked;}));
  }catch(e){console.error(e);}
  document.querySelector(".save-changes-button")?.addEventListener("click",async()=>{
-  try{const r=await apiRequest("/api/system/profile",{method:"PATCH",body:JSON.stringify({full_name:document.getElementById("full-name").value,department:document.getElementById("department").value,program:"",semester:document.getElementById("semester").value,phone:document.getElementById("phone").value})});alert(r.message);}
+  try{const r=await apiRequest("/api/system/profile",{method:"PATCH",body:JSON.stringify({full_name:document.getElementById("full-name").value,department:document.getElementById("department").value,program:null,semester:document.getElementById("semester").value,phone:document.getElementById("phone").value})});alert(r.message);}
   catch(e){alert(e.message);}
  });
  async function savePreferences(){
