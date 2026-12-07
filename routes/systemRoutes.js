@@ -5,6 +5,8 @@ const {requireAuth,requireAdmin}=require("../middleware/auth");
 router.get("/dashboard",requireAuth,c.dashboard);
 router.get("/profile",requireAuth,c.profile);
 router.patch("/profile",requireAuth,c.updateProfile);
+router.get("/preferences",requireAuth,c.getPreferences);
+router.put("/preferences",requireAuth,c.savePreferences);
 router.get("/notifications",requireAuth,c.notifications);
 router.patch("/notifications/:id/read",requireAuth,c.markNotificationRead);
 router.post("/reports",requireAuth,c.report);
