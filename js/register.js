@@ -7,7 +7,7 @@ const otpMessage=document.querySelector("#otp-message");
 otpButton?.addEventListener("click",async()=>{
  const email=emailInput.value.trim().toLowerCase();
  if(!email)return alert("Enter your university email address first.");
- if(!/^[^\\s@]+@iba-suk\\.edu\\.pk$/.test(email)){
+ if(!/^[^\s@]+@iba-suk\.edu\.pk$/.test(email)){
   otpMessage.textContent="Use your official Sukkur IBA email ending in @iba-suk.edu.pk.";
   otpMessage.classList.add("error");
   return;
@@ -48,10 +48,10 @@ form?.addEventListener("submit",async event=>{
  const otp=otpInput.value.trim();
  if(!fullname||!email||!confirmEmail||!password||!confirmPassword||!department||!program||!semester)return alert("Please complete all required fields.");
  if(email!==confirmEmail)return alert("Email addresses do not match.");
- if(!/^[^\\s@]+@iba-suk\\.edu\\.pk$/.test(email))return alert("Use your official Sukkur IBA email ending in @iba-suk.edu.pk.");
+ if(!/^[^\s@]+@iba-suk\.edu\.pk$/.test(email))return alert("Use your official Sukkur IBA email ending in @iba-suk.edu.pk.");
  if(password!==confirmPassword)return alert("Passwords do not match.");
  if(password.length<8)return alert("Password must contain at least 8 characters.");
- if(!/^\\d{6}$/.test(otp))return alert("Enter the 6-digit OTP sent to your university email.");
+ if(!/^\d{6}$/.test(otp))return alert("Enter the 6-digit OTP sent to your university email.");
  if(!document.querySelector("#terms").checked)return alert("Please accept the terms and conditions.");
  const button=form.querySelector('button[type="submit"]'),original=button.textContent;button.disabled=true;button.textContent="Creating Account...";
  try{
