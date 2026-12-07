@@ -337,3 +337,23 @@ body {
     }
 
 }
+
+/* Email OTP */
+.otp-input-box { padding-right: 0; overflow: hidden; }
+.otp-input-box input { flex: 1; }
+.otp-button {
+    align-self: stretch;
+    min-width: 105px;
+    margin: -1px 0 -1px 10px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 0 8px 8px 0;
+    background: #0866E9;
+    color: #FFFFFF;
+    font: 700 12px 'Manrope', sans-serif;
+    cursor: pointer;
+}
+.otp-button:disabled { opacity: .65; cursor: not-allowed; }
+.otp-message { display: block; margin-top: 7px; color: #64799F; font-size: 11px; }
+.otp-message.error { color: #C62828; }
+.otp-message.success { color: #16834A; }
