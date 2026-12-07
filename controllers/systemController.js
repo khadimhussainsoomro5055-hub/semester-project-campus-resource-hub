@@ -214,3 +214,29 @@ exports.updateCategory=async(req,res,next)=>{
 exports.disableCategory=async(req,res,next)=>{
  try{const [r]=await db.execute("UPDATE categories SET is_active=0 WHERE id=?",[req.params.id]);if(!r.affectedRows)return res.status(404).json({success:false,message:"Category not found."});res.json({success:true,message:"Category deactivated."});}catch(e){next(e);}
 };
+
+const fs = require("fs");
+const path = require("path");
+exports.uploadProfilePhoto=async(req,res,next)=>{
+ try{
+  if(!req.file)return res.status(400).json({success:false,message:"Choose an image file."});
+  const [rows]=await db.execute("SELECT profile_photo FROM users WHERE id=?",[req.session.user.id]);
+  const old=rows[0]?.profile_photo;
+  const relative=path.join("uploads","profile",req.file.filename).replace(/\\\\/g,"/");
+  await db.execute("UPDATE users SET profile_photo=? WHERE id=?",[relative,req.session.user.id]);
+  if(old){
+   const oldPath=path.resolve(__dirname,"..",old);
+   if(oldPath.startsWith(path.resolve(__dirname,"..","uploads","profile")+path.sep))fs.unlink(oldPath,()=>{});
+  }
+  res.json({success:true,message:"Profile photo updated.",url:"/api/system/profile-photo"});
+ }catch(e){if(req.file)fs.unlink(req.file.path,()=>{});next(e);}
+};
+exports.getProfilePhoto=async(req,res,next)=>{
+ try{
+  const [rows]=await db.execute("SELECT profile_photo FROM users WHERE id=?",[req.session.user.id]);
+  if(!rows[0]?.profile_photo)return res.status(404).end();
+  const file=path.resolve(__dirname,"..",rows[0].profile_photo);
+  if(!file.startsWith(path.resolve(__dirname,"..","uploads","profile")+path.sep))return res.status(400).end();
+  res.sendFile(file);
+ }catch(e){next(e);}
+};
