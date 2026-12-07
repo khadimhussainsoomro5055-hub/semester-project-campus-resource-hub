@@ -85,10 +85,22 @@ All API routes except login, registration, password reset, and health require an
 - Password: `POST /api/auth/change-password`
 
 ## Important notes
-- This is the first backend integration stage. The existing page scripts still need to be migrated from localStorage/demo data to these APIs and tested page-by-page.
+- The main student and administrator screens are connected to the MySQL APIs. Run the full workflow tests below on your local XAMPP installation before using real student data.
 - Uploaded documents are stored under `uploads/resources`; the database stores their metadata and path. Do not expose the uploads folder through static hosting.
 - For production deployment, use HTTPS, a strong session secret, secure cookie settings, backups, and a proper SMTP account configuration.
 
+
+## Main workflow test checklist
+1. Register a student account with an approved university email domain.
+2. Log out and log back in; verify a session survives a browser refresh.
+3. Upload a PDF/DOC/DOCX/PPT/PPTX resource; verify it appears as pending in My Uploads.
+4. Sign in as an administrator and approve the pending resource.
+5. Sign in as a student and verify the resource appears in Browse Resources and can be downloaded.
+6. Create a physical-book listing, request it from another student, accept the request as the owner, and mark it returned.
+7. Submit a report and a support ticket; verify both appear in the administrator panels.
+8. Change profile settings and password; verify the new password works.
+9. Test the Forgot Password email and the expiring reset link using the configured Gmail App Password.
+10. Verify that unauthenticated users are redirected to the landing/login pages and cannot call protected APIs.
 
 ## Password reset
 The login page's Forgot Password form emails a time-limited link. The link opens `reset-password.html`, where the user chooses a new password. Reset tokens are stored as SHA-256 hashes and expire after 30 minutes.
