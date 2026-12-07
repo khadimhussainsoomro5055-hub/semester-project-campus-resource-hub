@@ -10,7 +10,7 @@
  let books=[];
  async function load(){try{const d=await apiRequest("/api/books");books=d.books;render();}catch(e){alert(e.message);}}
  function render(){
-  const q=(search?.value||"").toLowerCase();const list=books.filter(b=>(!q||[b.title,b.author,b.owner].join(" ").toLowerCase().includes(q))&&(!filters[0]||filters[0].value==="All Departments"||b.department===filters[0].value)&&(!filters[1]||filters[1].value==="All Semesters"||b.semester===filters[1].value||("Semester "+String(b.semester||"").replace(/\\D/g,""))===filters[1].value)&&(!filters[2]||filters[2].value==="All Conditions"||b.condition_label===filters[2].value.toLowerCase().replace(" condition","").replace(" ","_")));
+  const q=(search?.value||"").toLowerCase();const list=books.filter(b=>(!q||[b.title,b.author,b.owner].join(" ").toLowerCase().includes(q))&&(!filters[0]||filters[0].value==="All Departments"||b.department===filters[0].value)&&(!filters[1]||filters[1].value==="All Semesters"||b.semester===filters[1].value||("Semester "+String(b.semester||"").replace(/\D/g,""))===filters[1].value)&&(!filters[2]||filters[2].value==="All Conditions"||b.condition_label===filters[2].value.toLowerCase().replace(" condition","").replace(" ","_")));
   if(filters[3]?.value==="Title A-Z")list.sort((a,b)=>a.title.localeCompare(b.title));
   else if(filters[3]?.value==="Oldest First")list.reverse();
   grid.replaceChildren();
