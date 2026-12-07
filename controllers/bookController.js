@@ -98,8 +98,9 @@ exports.cancel = async (req,res,next)=>{
 };
 
 exports.markReturned = async (req,res,next)=>{
-  const connection=await db.getConnection();
+  let connection;
   try{
+    connection=await db.getConnection();
     await connection.beginTransaction();
     const [rows]=await connection.execute("SELECT id,book_id FROM book_requests WHERE id=? AND owner_id=? AND status='accepted' FOR UPDATE",[req.params.id,req.session.user.id]);
     if(!rows.length){await connection.rollback();return res.status(404).json({success:false,message:"Accepted request not found."});}
@@ -107,5 +108,5 @@ exports.markReturned = async (req,res,next)=>{
     await connection.execute("UPDATE book_listings SET availability='available' WHERE id=?",[rows[0].book_id]);
     await connection.commit();
     res.json({success:true,message:"Book marked as returned and is available again."});
-  }catch(e){await connection.rollback();next(e);}finally{connection.release();}
+  }catch(e){if(connection)await connection.rollback();next(e);}finally{if(connection)connection.release();}
 };
