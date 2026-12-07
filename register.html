@@ -230,6 +230,22 @@
 
             </div>
 
+
+            <!-- University Email OTP Verification -->
+            <div class="form-group full-width">
+                <label for="email-otp">Email OTP</label>
+                <div class="input-box otp-input-box">
+                    <span class="input-icon">
+                        <i data-lucide="key-round" style="width:18px;height:18px;"></i>
+                    </span>
+                    <input type="text" id="email-otp" name="email_otp"
+                           placeholder="Enter 6-digit OTP" inputmode="numeric"
+                           autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required>
+                    <button type="button" id="send-otp-button" class="otp-button">Send OTP</button>
+                </div>
+                <small id="otp-message" class="otp-message">Please use your official Sukkur IBA email address.</small>
+            </div>
+
             <!-- Terms -->
             <div class="terms-row">
                 <input type="checkbox" id="terms" name="terms" required>
