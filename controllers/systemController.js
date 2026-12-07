@@ -186,7 +186,10 @@ exports.adminAllResources = async (_req,res,next)=>{
 exports.getPreferences=async(req,res,next)=>{
  try{
   const [rows]=await db.execute("SELECT notifications,privacy FROM user_preferences WHERE user_id=?",[req.session.user.id]);
-  res.json({success:true,preferences:rows[0]||{notifications:{email:true,resourceUpdates:true,bookRequests:true,supportReplies:true},privacy:{showEmail:false,showUploads:true,allowBookRequests:true}}});
+  const defaults={notifications:{email:true,resourceUpdates:true,bookRequests:true,supportReplies:true},privacy:{showEmail:false,showUploads:true,allowBookRequests:true}};
+  if(!rows[0])return res.json({success:true,preferences:defaults});
+  const parse=value=>typeof value==="string"?JSON.parse(value):value;
+  res.json({success:true,preferences:{notifications:parse(rows[0].notifications),privacy:parse(rows[0].privacy)}});
  }catch(e){next(e);}
 };
 exports.savePreferences=async(req,res,next)=>{
