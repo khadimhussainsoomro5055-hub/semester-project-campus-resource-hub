@@ -173,3 +173,18 @@ exports.adminAllResources = async (_req,res,next)=>{
     res.json({success:true,resources:rows});
   }catch(e){next(e);}
 };
+
+exports.getPreferences=async(req,res,next)=>{
+ try{
+  const [rows]=await db.execute("SELECT notifications,privacy FROM user_preferences WHERE user_id=?",[req.session.user.id]);
+  res.json({success:true,preferences:rows[0]||{notifications:{email:true,resourceUpdates:true,bookRequests:true,supportReplies:true},privacy:{showEmail:false,showUploads:true,allowBookRequests:true}}});
+ }catch(e){next(e);}
+};
+exports.savePreferences=async(req,res,next)=>{
+ try{
+  const notifications=JSON.stringify(req.body.notifications||{});
+  const privacy=JSON.stringify(req.body.privacy||{});
+  await db.execute("INSERT INTO user_preferences(user_id,notifications,privacy) VALUES(?,?,?) ON DUPLICATE KEY UPDATE notifications=VALUES(notifications),privacy=VALUES(privacy)",[req.session.user.id,notifications,privacy]);
+  res.json({success:true,message:"Preferences saved."});
+ }catch(e){next(e);}
+};
