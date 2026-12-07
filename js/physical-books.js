@@ -29,7 +29,7 @@
    const actions=document.createElement("div");actions.className="physical-book-actions";
    const request=document.createElement("button");request.type="button";request.className="borrow-button";request.textContent="Request to Borrow";
    request.onclick=async()=>{try{const d=await apiRequest("/api/books/"+b.id+"/requests",{method:"POST",body:JSON.stringify({message:"I would like to arrange a time to borrow this book."})});alert(d.message);}catch(e){alert(e.message);}};
-   actions.append(request);card.append(actions);grid.append(card);
+   const report=document.createElement("a");report.href="/report-resource.html?type=book&id="+b.id;report.textContent="Report";actions.append(request,report);card.append(actions);grid.append(card);
   });
   if(!list.length)grid.textContent="No physical books are currently available.";
  }
