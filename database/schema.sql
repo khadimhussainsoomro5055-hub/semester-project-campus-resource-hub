@@ -62,6 +62,8 @@ CREATE TABLE IF NOT EXISTS book_listings (
   user_id BIGINT UNSIGNED NOT NULL,
   title VARCHAR(180) NOT NULL,
   author VARCHAR(180) NULL,
+  department VARCHAR(120) NULL,
+  semester VARCHAR(30) NULL,
   condition_label ENUM('new','like_new','good','fair') NOT NULL DEFAULT 'good',
   description TEXT NULL,
   cover_path VARCHAR(500) NULL,
