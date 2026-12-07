@@ -1,6 +1,6 @@
 (async function(){
  const $=id=>document.getElementById(id);
- const sections=["Dashboard","Manage Resources","Manage Students","Physical Books","Book Requests","Reports","Support Messages"];
+ const sections=["Dashboard","Manage Resources","Manage Categories","Manage Students","Physical Books","Book Requests","Reports","Support Messages"];
  let current="Dashboard",cache={};
  const el=(tag,text)=>{const n=document.createElement(tag);n.textContent=text??"—";return n;};
  async function fetchSection(){
@@ -8,6 +8,7 @@
    Dashboard:["/api/system/admin/overview","stats"],
    "Manage Resources":["/api/system/admin/resources","resources"],
    "Manage Students":["/api/system/admin/users","users"],
+   "Manage Categories":["/api/system/admin/categories","categories"],
    "Physical Books":["/api/system/admin/books","books"],
    "Book Requests":["/api/system/admin/book-requests","requests"],
    Reports:["/api/system/admin/reports","reports"],
@@ -25,9 +26,15 @@
    $("empty").hidden=false;$("empty").textContent="Choose a section from the left menu to manage platform records.";$("count").textContent="";return;
   }
   const rows=cache[current]||[];
+  if(current==="Manage Categories"){
+   let add=$("addCategory");
+   if(!add){add=el("button","Add Category");add.id="addCategory";$("tableTitle").after(add);}
+   add.hidden=false;add.onclick=async()=>{const name=prompt("Category name:");if(!name)return;const description=prompt("Category description (optional):")||"";await act("/api/system/admin/categories","POST",{name,description});};
+  }else{const add=$("addCategory");if(add)add.hidden=true;}
   const columns={
    "Manage Resources":["title","uploader","category","status"],
    "Manage Students":["name","email","department","semester","status"],
+   "Manage Categories":["name","description","is_active"],
    "Physical Books":["title","author","owner","availability"],
    "Book Requests":["bookTitle","owner","requester","status"],
    Reports:["title","reason","reporter","status"],
@@ -44,6 +51,7 @@
     td.append(actionButton("Reject",()=>act("/api/resources/admin/"+r.id+"/review","PATCH",{status:"rejected",reason:"Does not meet upload guidelines"})));
    }
    if(current==="Manage Resources")td.append(actionButton("Remove",()=>act("/api/system/admin/resources/"+r.id,"DELETE")));
+   if(current==="Manage Categories")td.append(actionButton(r.is_active?"Deactivate":"Activate",()=>act("/api/system/admin/categories/"+r.id,"PUT",{name:r.name,description:r.description,is_active:!r.is_active})));
    if(current==="Manage Students")td.append(actionButton(r.status==="active"?"Suspend":"Activate",()=>act("/api/system/admin/users/"+r.id+"/status","PATCH",{status:r.status==="active"?"suspended":"active"})));
    if(current==="Physical Books")td.append(actionButton("Remove",()=>act("/api/system/admin/books/"+r.id,"DELETE")));
    if(current==="Reports"&&r.status==="open"){td.append(actionButton("Review",()=>act("/api/system/admin/reports/"+r.id+"/status","PATCH",{status:"reviewed"})),actionButton("Dismiss",()=>act("/api/system/admin/reports/"+r.id+"/status","PATCH",{status:"dismissed"})));}
