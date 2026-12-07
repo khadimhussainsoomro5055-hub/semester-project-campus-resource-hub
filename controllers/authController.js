@@ -31,6 +31,7 @@ exports.register = async (req, res, next) => {
       [fullname.trim(), normalizedEmail, passwordHash, req.body.department || null, req.body.program || null, req.body.semester || null, req.body.phone || null]
     );
 
+    await new Promise((resolve, reject) => req.session.regenerate(err => err ? reject(err) : resolve()));
     req.session.user = { id: result.insertId, fullName: fullname.trim(), email: normalizedEmail, role: "student" };
     await new Promise((resolve, reject) => req.session.save(err => err ? reject(err) : resolve()));
 
