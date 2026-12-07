@@ -147,3 +147,12 @@ CREATE TABLE IF NOT EXISTS support_messages (
   CONSTRAINT fk_support_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
   INDEX idx_support_status (status,created_at)
 ) ENGINE=InnoDB;
+
+
+CREATE TABLE IF NOT EXISTS user_preferences (
+  user_id BIGINT UNSIGNED PRIMARY KEY,
+  notifications JSON NOT NULL,
+  privacy JSON NOT NULL,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_preferences_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
