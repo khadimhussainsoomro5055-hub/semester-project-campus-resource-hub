@@ -1,30 +1,46 @@
-
-// Show a message on the screen
-function showMessage(message) {
-    alert(message);
+async function apiRequest(url, options = {}) {
+  const response = await fetch(url, {
+    credentials: "same-origin",
+    ...options,
+    headers: { ...(options.body instanceof FormData ? {} : {"Content-Type":"application/json"}), ...(options.headers || {}) }
+  });
+  const data = response.status === 204 ? {} : await response.json().catch(()=>({}));
+  if (!response.ok) {
+    if (response.status === 401) window.location.assign("/login.html");
+    throw new Error(data.message || "The request could not be completed.");
+  }
+  return data;
 }
 
-// Get data from localStorage
-function getData(key) {
-    let data = localStorage.getItem(key);
+function showMessage(message) { window.alert(message); }
+function getData() { return []; }
+function saveData() { throw new Error("Browser storage is disabled for application records."); }
 
-    if (data == null) {
-        return [];
-    }
-
-    return JSON.parse(data);
+async function loadCurrentUser() {
+  try {
+    const {user}=await apiRequest("/api/auth/me");
+    document.querySelectorAll(".profile-info h4").forEach(el=>el.textContent=user.fullName);
+    document.querySelectorAll(".profile-avatar").forEach(el=>el.textContent=(user.fullName||"U").charAt(0).toUpperCase());
+    document.querySelectorAll(".profile-info p").forEach(el=>el.textContent=user.role==="admin"?"Administrator":"Student");
+    return user;
+  } catch(e) { return null; }
 }
 
-// Save data in localStorage
-function saveData(key, data) {
-    localStorage.setItem(key, JSON.stringify(data));
-}
-
-// Notification button
-let notificationButton = document.querySelector(".notification-button");
-
-if (notificationButton) {
-    notificationButton.addEventListener("click", function () {
-        showMessage("You have no new notifications.");
+document.addEventListener("DOMContentLoaded", async () => {
+  if (document.querySelector(".profile-info")) await loadCurrentUser();
+  document.querySelectorAll(".notification-button").forEach(button=>{
+    button.addEventListener("click", async ()=>{
+      try {
+        const {notifications}=await apiRequest("/api/system/notifications");
+        const unread=notifications.filter(n=>!n.is_read);
+        alert(unread.length ? unread.map(n=>n.title+": "+n.message).join("\n\n") : "You have no unread notifications.");
+        for(const item of unread) await apiRequest("/api/system/notifications/"+item.id+"/read",{method:"PATCH"});
+      } catch(e){alert(e.message);}
     });
-}
+  });
+  const logout=document.querySelector("#logout, .logout-button, [data-action='logout']");
+  if(logout) logout.addEventListener("click",async()=>{
+    try{await apiRequest("/api/auth/logout",{method:"POST"});}catch(e){}
+    window.location.assign("/landing-page.html");
+  });
+});
