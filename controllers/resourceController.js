@@ -103,3 +103,12 @@ exports.pending = async (_req, res, next) => {
     res.json({ success: true, resources: rows });
   } catch (error) { next(error); }
 };
+exports.removeMine = async (req,res,next)=>{
+  try{
+    const [rows]=await db.execute("SELECT id,user_id,status FROM resources WHERE id=?",[req.params.id]);
+    const resource=rows[0];
+    if(!resource||resource.user_id!==req.session.user.id)return res.status(404).json({success:false,message:"Your resource was not found."});
+    const [r]=await db.execute("UPDATE resources SET status='rejected', rejection_reason='Removed by uploader' WHERE id=?",[resource.id]);
+    res.json({success:true,message:"Resource removed from the public library."});
+  }catch(e){next(e);}
+};
