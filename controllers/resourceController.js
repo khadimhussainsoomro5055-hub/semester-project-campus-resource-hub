@@ -1,6 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 const db = require("../config/database");
+const { sendMail } = require("../config/mailer");
 
 exports.create = async (req, res, next) => {
   try {
@@ -84,11 +85,14 @@ exports.review = async (req, res, next) => {
       [status, req.session.user.id, status === "rejected" ? String(req.body.reason || "").trim() : null, req.params.id]
     );
     if (!result.affectedRows) return res.status(404).json({ success: false, message: "Pending resource not found." });
-    const [rows] = await db.execute("SELECT user_id, title FROM resources WHERE id = ?", [req.params.id]);
+    const [rows] = await db.execute("SELECT r.user_id, r.title, u.email, u.full_name FROM resources r JOIN users u ON u.id=r.user_id WHERE r.id = ?", [req.params.id]);
+    const notice = `Your resource “${rows[0].title}” was ${status}.`;
     await db.execute(
       "INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, 'resource')",
-      [rows[0].user_id, `Resource ${status}`, `Your resource “${rows[0].title}” was ${status}.`]
+      [rows[0].user_id, `Resource ${status}`, notice]
     );
+    sendMail({to:rows[0].email,subject:`Campus Resource Hub: Resource ${status}`,text:`Hello ${rows[0].full_name}, ${notice}`})
+      .catch(error=>console.error("Resource status email failed:",error.message));
     res.json({ success: true, message: `Resource ${status}.` });
   } catch (error) { next(error); }
 };
