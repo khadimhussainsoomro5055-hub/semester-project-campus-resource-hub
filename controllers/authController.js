@@ -109,8 +109,9 @@ exports.forgotPassword = async (req, res, next) => {
 };
 
 exports.resetPassword = async (req, res, next) => {
-  const connection = await db.getConnection();
+  let connection;
   try {
+    connection = await db.getConnection();
     const token = String(req.body.token || "");
     const password = String(req.body.password || "");
     if (password.length < 8) return res.status(400).json({ success: false, message: "Password must be at least 8 characters." });
@@ -132,7 +133,7 @@ exports.resetPassword = async (req, res, next) => {
   } catch (error) {
     await connection.rollback();
     next(error);
-  } finally { connection.release(); }
+  } finally { if (connection) connection.release(); }
 };
 
 function escapeHtml(value) {
