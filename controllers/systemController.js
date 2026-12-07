@@ -58,19 +58,28 @@ exports.markNotificationRead = async (req,res,next) => {
 
 exports.report = async (req,res,next) => {
   try {
-    const {resource_id,reason,details=""}=req.body;
-    if(!resource_id || !reason) return res.status(400).json({success:false,message:"Select a resource and report reason."});
-    const [rows]=await db.execute("SELECT id FROM resources WHERE id=? AND status='approved'",[resource_id]);
-    if(!rows.length) return res.status(404).json({success:false,message:"Resource not found."});
-    const [r]=await db.execute("INSERT INTO reports(resource_id,reporter_id,reason,details) VALUES(?,?,?,?)",
-      [resource_id,req.session.user.id,String(reason).slice(0,100),String(details).slice(0,2000)]);
+    const {resource_id,book_id,content_type="resource",reason,details=""}=req.body;
+    if(!reason) return res.status(400).json({success:false,message:"Select a report reason."});
+    let result;
+    if(content_type==="book"){
+      const [rows]=await db.execute("SELECT id FROM book_listings WHERE id=? AND status='active'",[book_id]);
+      if(!rows.length) return res.status(404).json({success:false,message:"Book listing not found."});
+      [result]=await db.execute("INSERT INTO reports(book_id,reporter_id,reason,details) VALUES(?,?,?,?)",
+        [book_id,req.session.user.id,String(reason).slice(0,100),String(details).slice(0,2000)]);
+    }else{
+      const [rows]=await db.execute("SELECT id FROM resources WHERE id=? AND status='approved'",[resource_id]);
+      if(!rows.length) return res.status(404).json({success:false,message:"Resource not found."});
+      [result]=await db.execute("INSERT INTO reports(resource_id,reporter_id,reason,details) VALUES(?,?,?,?)",
+        [resource_id,req.session.user.id,String(reason).slice(0,100),String(details).slice(0,2000)]);
+    }
+    const r=result;
     res.status(201).json({success:true,reportId:r.insertId,message:"Report submitted to the administrator."});
   } catch(e){next(e);}
 };
 
 exports.myReports = async(req,res,next)=>{
   try{
-    const [rows]=await db.execute("SELECT rp.id,rp.reason,rp.details,rp.status,rp.created_at,r.title FROM reports rp JOIN resources r ON r.id=rp.resource_id WHERE rp.reporter_id=? ORDER BY rp.created_at DESC",[req.session.user.id]);
+    const [rows]=await db.execute("SELECT rp.id,rp.reason,rp.details,rp.status,rp.created_at,COALESCE(r.title,b.title) AS title FROM reports rp LEFT JOIN resources r ON r.id=rp.resource_id LEFT JOIN book_listings b ON b.id=rp.book_id WHERE rp.reporter_id=? ORDER BY rp.created_at DESC",[req.session.user.id]);
     res.json({success:true,reports:rows});
   }catch(e){next(e);}
 };
@@ -103,7 +112,7 @@ exports.adminUsers = async(req,res,next)=>{
 
 exports.adminReports = async(req,res,next)=>{
   try{
-    const [rows]=await db.execute("SELECT rp.id,rp.reason,rp.details,rp.status,rp.created_at,r.title,rp.reporter_id,u.full_name AS reporter,u.email FROM reports rp JOIN resources r ON r.id=rp.resource_id JOIN users u ON u.id=rp.reporter_id ORDER BY rp.created_at DESC");
+    const [rows]=await db.execute("SELECT rp.id,rp.reason,rp.details,rp.status,rp.created_at,COALESCE(r.title,b.title) AS title,rp.reporter_id,u.full_name AS reporter,u.email FROM reports rp LEFT JOIN resources r ON r.id=rp.resource_id LEFT JOIN book_listings b ON b.id=rp.book_id JOIN users u ON u.id=rp.reporter_id ORDER BY rp.created_at DESC");
     res.json({success:true,reports:rows});
   }catch(e){next(e);}
 };
