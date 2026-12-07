@@ -188,3 +188,20 @@ exports.savePreferences=async(req,res,next)=>{
   res.json({success:true,message:"Preferences saved."});
  }catch(e){next(e);}
 };
+
+exports.adminCategories=async(_req,res,next)=>{
+ try{const [rows]=await db.execute("SELECT id,name,description,is_active,created_at FROM categories ORDER BY name");res.json({success:true,categories:rows});}catch(e){next(e);}
+};
+exports.createCategory=async(req,res,next)=>{
+ try{const name=String(req.body.name||"").trim();if(name.length<2||name.length>100)return res.status(400).json({success:false,message:"Category name must contain 2 to 100 characters."});
+ const [r]=await db.execute("INSERT INTO categories(name,description) VALUES(?,?)",[name,String(req.body.description||"").trim()||null]);res.status(201).json({success:true,id:r.insertId,message:"Category created."});
+ }catch(e){if(e.code==="ER_DUP_ENTRY")return res.status(409).json({success:false,message:"This category already exists."});next(e);}
+};
+exports.updateCategory=async(req,res,next)=>{
+ try{const name=String(req.body.name||"").trim();if(name.length<2||name.length>100)return res.status(400).json({success:false,message:"Enter a valid category name."});
+ const [r]=await db.execute("UPDATE categories SET name=?,description=?,is_active=? WHERE id=?",[name,String(req.body.description||"").trim()||null,Boolean(req.body.is_active),req.params.id]);if(!r.affectedRows)return res.status(404).json({success:false,message:"Category not found."});res.json({success:true,message:"Category updated."});
+ }catch(e){if(e.code==="ER_DUP_ENTRY")return res.status(409).json({success:false,message:"This category name is already used."});next(e);}
+};
+exports.disableCategory=async(req,res,next)=>{
+ try{const [r]=await db.execute("UPDATE categories SET is_active=0 WHERE id=?",[req.params.id]);if(!r.affectedRows)return res.status(404).json({success:false,message:"Category not found."});res.json({success:true,message:"Category deactivated."});}catch(e){next(e);}
+};
