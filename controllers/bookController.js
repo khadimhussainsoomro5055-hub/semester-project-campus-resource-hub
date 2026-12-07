@@ -4,7 +4,7 @@ exports.list = async (req, res, next) => {
   try {
     const search = `%${String(req.query.search || "").trim()}%`;
     const [rows] = await db.execute(
-      `SELECT b.id, b.title, b.author, b.condition_label, b.description, b.availability, b.created_at,
+      `SELECT b.id, b.title, b.author, b.department, b.semester, b.condition_label, b.description, b.availability,
               u.full_name AS owner
        FROM book_listings b JOIN users u ON u.id = b.user_id
        WHERE b.status = 'active' AND b.availability = 'available'
@@ -17,11 +17,11 @@ exports.list = async (req, res, next) => {
 
 exports.create = async (req, res, next) => {
   try {
-    const { title, author = "", condition = "good", description = "" } = req.body;
+    const { title, author = "", condition = "good", description = "", department = "", semester = "" } = req.body;
     if (!title.trim()) return res.status(400).json({ success: false, message: "Book title is required." });
     const [result] = await db.execute(
-      "INSERT INTO book_listings (user_id, title, author, condition_label, description) VALUES (?, ?, ?, ?, ?)",
-      [req.session.user.id, title.trim(), author.trim(), condition, description.trim()]
+      "INSERT INTO book_listings (user_id, title, author, condition_label, description, department, semester) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      [req.session.user.id, title.trim(), author.trim(), condition, description.trim(), department || null, semester || null]
     );
     res.status(201).json({ success: true, bookId: result.insertId, message: "Book listing created." });
   } catch (error) { next(error); }
