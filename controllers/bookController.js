@@ -55,7 +55,7 @@ exports.requestBook = async (req, res, next) => {
 exports.myRequests = async (req, res, next) => {
   try {
     const [rows] = await db.execute(
-      `SELECT br.id, br.status, br.message, br.created_at, b.title, owner.full_name AS owner, borrower.full_name AS borrower
+      `SELECT br.id, br.status, br.message, br.created_at, br.owner_id, br.borrower_id, b.title, owner.full_name AS owner, borrower.full_name AS borrower
        FROM book_requests br JOIN book_listings b ON b.id = br.book_id
        JOIN users owner ON owner.id = br.owner_id JOIN users borrower ON borrower.id = br.borrower_id
        WHERE br.borrower_id = ? OR br.owner_id = ? ORDER BY br.created_at DESC`,
@@ -82,4 +82,24 @@ exports.respond = async (req, res, next) => {
     if (status === "accepted") await db.execute("UPDATE book_listings SET availability = 'unavailable' WHERE id = ?", [rows[0].book_id]);
     res.json({ success: true, message: `Request ${status}.` });
   } catch (error) { next(error); }
+};
+exports.cancel = async (req,res,next)=>{
+  try{
+    const [r]=await db.execute("UPDATE book_requests SET status='cancelled' WHERE id=? AND borrower_id=? AND status='pending'",[req.params.id,req.session.user.id]);
+    if(!r.affectedRows)return res.status(404).json({success:false,message:"Pending request not found."});
+    res.json({success:true,message:"Borrowing request cancelled."});
+  }catch(e){next(e);}
+};
+
+exports.markReturned = async (req,res,next)=>{
+  const connection=await db.getConnection();
+  try{
+    await connection.beginTransaction();
+    const [rows]=await connection.execute("SELECT id,book_id FROM book_requests WHERE id=? AND owner_id=? AND status='accepted' FOR UPDATE",[req.params.id,req.session.user.id]);
+    if(!rows.length){await connection.rollback();return res.status(404).json({success:false,message:"Accepted request not found."});}
+    await connection.execute("UPDATE book_requests SET status='returned',responded_at=NOW() WHERE id=?",[req.params.id]);
+    await connection.execute("UPDATE book_listings SET availability='available' WHERE id=?",[rows[0].book_id]);
+    await connection.commit();
+    res.json({success:true,message:"Book marked as returned and is available again."});
+  }catch(e){await connection.rollback();next(e);}finally{connection.release();}
 };
