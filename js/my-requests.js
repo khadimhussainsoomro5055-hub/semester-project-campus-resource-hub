@@ -1,5 +1,6 @@
 (async function(){
  const list=document.querySelector(".requests-list");if(!list)return;
+ const user=await loadCurrentUser();
  try{
   const {requests}=await apiRequest("/api/books/requests/mine");list.replaceChildren();
   requests.forEach(r=>{
@@ -10,9 +11,11 @@
    const status=document.createElement("p");status.textContent="Status: "+r.status;
    const date=document.createElement("p");date.textContent=new Date(r.created_at).toLocaleDateString();
    card.append(title,owner,borrower,status,date);
-   if(r.status==="pending" && r.owner===document.querySelector(".profile-info h4")?.textContent){
-    for(const state of ["accepted","rejected"]){const b=document.createElement("button");b.textContent=state[0].toUpperCase()+state.slice(1);b.addEventListener("click",async()=>{try{await apiRequest("/api/books/requests/"+r.id+"/respond",{method:"PATCH",body:JSON.stringify({status:state})});location.reload();}catch(e){alert(e.message);}});card.append(b);}
+   if(r.status==="pending"&&r.owner_id===user.id){
+    for(const state of ["accepted","rejected"]){const b=document.createElement("button");b.textContent=state[0].toUpperCase()+state.slice(1);b.onclick=async()=>{try{await apiRequest("/api/books/requests/"+r.id+"/respond",{method:"PATCH",body:JSON.stringify({status:state})});location.reload();}catch(e){alert(e.message);}};card.append(b);}
    }
+   if(r.status==="pending"&&r.borrower_id===user.id){const cancel=document.createElement("button");cancel.textContent="Cancel";cancel.onclick=async()=>{try{await apiRequest("/api/books/requests/"+r.id+"/cancel",{method:"PATCH"});location.reload();}catch(e){alert(e.message);}};card.append(cancel);}
+   if(r.status==="accepted"&&r.owner_id===user.id){const returned=document.createElement("button");returned.textContent="Mark Returned";returned.onclick=async()=>{try{await apiRequest("/api/books/requests/"+r.id+"/returned",{method:"PATCH"});location.reload();}catch(e){alert(e.message);}};card.append(returned);}
    list.append(card);
   });
   if(!requests.length)list.textContent="You have no borrowing requests yet.";
