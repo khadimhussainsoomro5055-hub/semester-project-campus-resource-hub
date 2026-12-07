@@ -18,6 +18,16 @@
   catch(e){alert(e.message);}
  }
  groups.forEach(([selector])=>document.querySelectorAll(selector).forEach(input=>input.addEventListener("change",savePreferences)));
+ const photoInput=document.getElementById("profile-photo");
+ photoInput?.addEventListener("change",async()=>{
+  const file=photoInput.files[0];if(!file)return;
+  if(file.size>2*1024*1024){alert("Profile image must not exceed 2 MB.");photoInput.value="";return;}
+  const data=new FormData();data.append("profilePhoto",file);
+  try{const result=await apiRequest("/api/system/profile-photo",{method:"POST",body:data});const avatar=document.querySelector(".large-profile-avatar");if(avatar){avatar.replaceChildren();const img=document.createElement("img");img.src=result.url+"?t="+Date.now();img.alt="Profile photo";img.style.width="100%";img.style.height="100%";img.style.objectFit="cover";avatar.append(img);}alert(result.message);}
+  catch(e){alert(e.message);}
+ });
+ const avatar=document.querySelector(".large-profile-avatar");
+ if(avatar){const img=document.createElement("img");img.src="/api/system/profile-photo";img.alt="Profile photo";img.onerror=()=>img.remove();img.style.width="100%";img.style.height="100%";img.style.objectFit="cover";avatar.append(img);}
  document.querySelectorAll(".password-toggle").forEach(button=>button.addEventListener("click",()=>{const input=button.parentElement.querySelector("input");input.type=input.type==="password"?"text":"password";}));
  document.querySelector(".update-password-button")?.addEventListener("click",async()=>{
   const current=document.getElementById("current-password").value,newPassword=document.getElementById("new-password").value,confirmPassword=document.getElementById("confirm-password").value;
