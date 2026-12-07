@@ -6,7 +6,7 @@
  async function fetchSection(){
   const map={
    Dashboard:["/api/system/admin/overview","stats"],
-   "Manage Resources":["/api/resources/admin/pending","resources"],
+   "Manage Resources":["/api/system/admin/resources","resources"],
    "Manage Students":["/api/system/admin/users","users"],
    "Physical Books":["/api/system/admin/books","books"],
    "Book Requests":["/api/system/admin/book-requests","requests"],
