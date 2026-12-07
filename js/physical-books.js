@@ -1,146 +1,21 @@
-
-// Get HTML elements
-let search = document.querySelector(".physical-search-box input");
-
-let filterSelects = document.querySelectorAll(".physical-filter-row select");
-
-let departmentFilter = filterSelects[0];
-let semesterFilter = filterSelects[1];
-let conditionFilter = filterSelects[2];
-let sortFilter = filterSelects[3];
-
-let booksGrid = document.querySelector(".physical-books-grid");
-let books = Array.from(document.querySelectorAll(".physical-book-card"));
-
-let resultText = document.querySelector(".physical-results p");
-
-
-// Filter books
-function filterBooks() {
-
-    let count = 0;
-
-    books.forEach(function(book) {
-
-        let title = book.querySelector("h3").textContent.toLowerCase();
-
-        let tags = book.querySelectorAll(".physical-tags span");
-
-        let department = tags[0].textContent.trim();
-        let semester = tags[1].textContent.trim();
-
-        let condition = book.querySelector(".book-condition").textContent.trim();
-
-        let text = book.textContent.toLowerCase();
-
-        let match =
-            text.includes(search.value.toLowerCase().trim()) &&
-            (departmentFilter.value === "All Departments" ||
-                department === departmentFilter.value) &&
-            (semesterFilter.value === "All Semesters" ||
-                semester === semesterFilter.value) &&
-            (conditionFilter.value === "All Conditions" ||
-                condition === conditionFilter.value);
-
-        book.style.display = match ? "" : "none";
-
-        if (match) {
-            count++;
-        }
-
-    });
-
-    resultText.textContent = "Showing " + count + " results";
-}
-
-
-// Search books
-search.oninput = filterBooks;
-
-
-// Filter books
-departmentFilter.onchange = filterBooks;
-semesterFilter.onchange = filterBooks;
-conditionFilter.onchange = filterBooks;
-
-
-// Sort books
-
-function getBookDate(book) {
-    let paragraphs = book.querySelectorAll(".physical-book-details p");
-
-    for (let p of paragraphs) {
-        let date = new Date(p.textContent.trim());
-
-        if (!isNaN(date.getTime())) {
-            return date;
-        }
-    }
-
-    return new Date(0);
-}
-
-
-// Sort books
-sortFilter.onchange = function() {
-
-    let sortedBooks = books.slice();
-
-    if (sortFilter.value === "Title A-Z") {
-
-        sortedBooks.sort(function(a, b) {
-            let titleA = a.querySelector("h3").textContent;
-            let titleB = b.querySelector("h3").textContent;
-
-            return titleA.localeCompare(titleB);
-        });
-
-    } else {
-
-        sortedBooks.sort(function(a, b) {
-            let dateA = getBookDate(a);
-            let dateB = getBookDate(b);
-
-            return sortFilter.value === "Newest First"
-                ? dateB - dateA
-                : dateA - dateB;
-        });
-
-    }
-
-    sortedBooks.forEach(function(book) {
-        booksGrid.appendChild(book);
-    });
-
-    filterBooks();
-};
-
-
-
-// Grid and list view
-let viewButtons = document.querySelectorAll(".physical-view-buttons button");
-
-let gridButton = viewButtons[0];
-let listButton = viewButtons[1];
-
-gridButton.onclick = function() {
-
-    booksGrid.style.gridTemplateColumns = "";
-
-    gridButton.classList.add("active-view");
-    listButton.classList.remove("active-view");
-
-};
-
-listButton.onclick = function() {
-
-    booksGrid.style.gridTemplateColumns = "1fr";
-
-    listButton.classList.add("active-view");
-    gridButton.classList.remove("active-view");
-
-};
-
-
-// Initial display
-filterBooks();
+(async function(){
+ const grid=document.querySelector(".physical-books-grid");if(!grid)return;
+ try{
+  const {books}=await apiRequest("/api/books");grid.replaceChildren();
+  books.forEach(book=>{
+   const card=document.createElement("article");card.className="physical-book-card";
+   const main=document.createElement("div");main.className="physical-book-main";
+   const details=document.createElement("div");details.className="physical-book-details";
+   const title=document.createElement("h3");title.textContent=book.title;
+   const author=document.createElement("p");author.textContent="By "+(book.author||"Not specified");
+   const owner=document.createElement("p");owner.textContent="Shared by "+book.owner;
+   const condition=document.createElement("span");condition.className="book-condition";condition.textContent=book.condition_label.replace("_"," ");
+   details.append(title,author,owner,condition);main.append(details);card.append(main);
+   const actions=document.createElement("div");actions.className="physical-book-actions";
+   const link=document.createElement("a");link.href="/book-details.html?id="+book.id;link.textContent="View Details";link.className="secondary-btn";
+   const btn=document.createElement("button");btn.type="button";btn.textContent="Request to Borrow";btn.addEventListener("click",async()=>{try{const r=await apiRequest("/api/books/"+book.id+"/requests",{method:"POST",body:JSON.stringify({message:"I would like to borrow this book."})});alert(r.message);}catch(e){alert(e.message);}});
+   actions.append(link,btn);card.append(actions);grid.append(card);
+  });
+  if(!books.length)grid.textContent="No physical books are currently available.";
+ }catch(e){alert(e.message);}
+})();
