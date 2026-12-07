@@ -78,12 +78,14 @@ exports.respond = async (req, res, next) => {
       [status, req.params.id, req.session.user.id]
     );
     if (!result.affectedRows) return res.status(404).json({ success: false, message: "Pending request not found." });
-    const [rows] = await db.execute("SELECT borrower_id, book_id FROM book_requests WHERE id = ?", [req.params.id]);
+    const [rows] = await db.execute("SELECT br.borrower_id, br.book_id, b.title, u.email, u.full_name FROM book_requests br JOIN book_listings b ON b.id=br.book_id JOIN users u ON u.id=br.borrower_id WHERE br.id = ?", [req.params.id]);
     await db.execute(
       "INSERT INTO notifications (user_id, title, message, type) VALUES (?, 'Book request update', ?, 'book_request')",
       [rows[0].borrower_id, `Your borrowing request was ${status}.`]
     );
     if (status === "accepted") await db.execute("UPDATE book_listings SET availability = 'unavailable' WHERE id = ?", [rows[0].book_id]);
+    sendMail({to:rows[0].email,subject:"Campus Resource Hub: Book request update",text:`Hello ${rows[0].full_name}, your request for “${rows[0].title}” was ${status}.`})
+      .catch(error=>console.error("Book request status email failed:",error.message));
     res.json({ success: true, message: `Request ${status}.` });
   } catch (error) { next(error); }
 };
