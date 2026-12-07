@@ -13,6 +13,7 @@ router.post("/support",requireAuth,c.support);
 
 router.get("/admin/overview",requireAdmin,c.adminOverview);
 router.get("/admin/users",requireAdmin,c.adminUsers);
+router.get("/admin/resources",requireAdmin,c.adminAllResources);
 router.patch("/admin/users/:id/status",requireAdmin,c.adminUsersStatus);
 router.get("/admin/reports",requireAdmin,c.adminReports);
 router.get("/admin/support",requireAdmin,c.adminSupport);
