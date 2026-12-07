@@ -11,7 +11,8 @@
  }catch(e){alert(e.message);return;}
  function render(){
   const q=(search?.value||"").toLowerCase().trim();
-  let list=resources.filter(r=>(!q||[r.title,r.description,r.course,r.department,r.uploader,r.category].join(" ").toLowerCase().includes(q))&&(!category?.value||r.category===category.value)&&(!department?.value||r.department===department.value)&&(!semester?.value||String(r.semester)===semester.value||("Semester "+r.semester)===semester.value));
+  let semValue=String(semester?.value||"").replace(/\\D/g,"");
+  let list=resources.filter(r=>(!q||[r.title,r.description,r.course,r.department,r.uploader,r.category].join(" ").toLowerCase().includes(q))&&(!category?.value||r.category===category.value)&&(!department?.value||r.department===department.value)&&(!semValue||String(r.semester||"").replace(/\\D/g,"")===semValue));
   if(sort?.value==="title")list.sort((a,b)=>a.title.localeCompare(b.title));
   else if(sort?.value==="downloads")list.sort((a,b)=>b.download_count-a.download_count);
   else list.sort((a,b)=>sort?.value==="oldest"?new Date(a.created_at)-new Date(b.created_at):new Date(b.created_at)-new Date(a.created_at));
