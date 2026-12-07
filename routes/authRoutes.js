@@ -3,7 +3,7 @@ const { body } = require("express-validator");
 const auth = require("../controllers/authController");
 const { requireAuth } = require("../middleware/auth");
 
-router.post("/register", [
+router.post("/send-registration-otp", auth.sendRegistrationOtp);\nrouter.post("/register", [
   body("fullname").trim().isLength({ min: 2, max: 120 }),
   body("email").isEmail().normalizeEmail(),
   body("password").isLength({ min: 8, max: 72 })
