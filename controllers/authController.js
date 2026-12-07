@@ -137,3 +137,14 @@ exports.resetPassword = async (req, res, next) => {
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
 }
+exports.changePassword = async (req,res,next)=>{
+  try{
+    const {currentPassword,newPassword}=req.body;
+    if(!currentPassword||!newPassword||newPassword.length<8) return res.status(400).json({success:false,message:"Enter your current password and a new password of at least eight characters."});
+    const [rows]=await db.execute("SELECT password_hash FROM users WHERE id=?",[req.session.user.id]);
+    if(!rows.length||!(await bcrypt.compare(currentPassword,rows[0].password_hash))) return res.status(400).json({success:false,message:"Current password is incorrect."});
+    const hash=await bcrypt.hash(newPassword,12);
+    await db.execute("UPDATE users SET password_hash=? WHERE id=?",[hash,req.session.user.id]);
+    res.json({success:true,message:"Password changed successfully."});
+  }catch(e){next(e);}
+};
