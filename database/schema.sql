@@ -2,6 +2,18 @@ CREATE DATABASE IF NOT EXISTS campus_resource_hub
   CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE campus_resource_hub;
 
+
+CREATE TABLE IF NOT EXISTS registration_otps (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  email VARCHAR(190) NOT NULL,
+  otp_hash CHAR(64) NOT NULL,
+  expires_at DATETIME NOT NULL,
+  used_at DATETIME NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_registration_otps_email_created (email, created_at),
+  INDEX idx_registration_otps_expiry (expires_at)
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS users (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   full_name VARCHAR(120) NOT NULL,
