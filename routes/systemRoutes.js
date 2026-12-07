@@ -1,9 +1,12 @@
 const router=require("express").Router();
 const c=require("../controllers/systemController");
 const {requireAuth,requireAdmin}=require("../middleware/auth");
+const {uploadProfile}=require("../middleware/profileUpload");
 
 router.get("/dashboard",requireAuth,c.dashboard);
 router.get("/profile",requireAuth,c.profile);
+router.get("/profile-photo",requireAuth,c.getProfilePhoto);
+router.post("/profile-photo",requireAuth,uploadProfile.single("profilePhoto"),c.uploadProfilePhoto);
 router.patch("/profile",requireAuth,c.updateProfile);
 router.get("/preferences",requireAuth,c.getPreferences);
 router.put("/preferences",requireAuth,c.savePreferences);
