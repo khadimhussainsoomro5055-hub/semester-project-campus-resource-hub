@@ -16,5 +16,6 @@ router.post("/logout", requireAuth, auth.logout);
 router.get("/me", requireAuth, auth.me);
 router.post("/forgot-password", auth.forgotPassword);
 router.post("/reset-password", auth.resetPassword);
+router.post("/change-password", requireAuth, auth.changePassword);
 
 module.exports = router;
