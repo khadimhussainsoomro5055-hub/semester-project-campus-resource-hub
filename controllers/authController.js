@@ -11,16 +11,56 @@ function allowedUniversityEmail(email) {
   return domains.includes(domain);
 }
 
+exports.sendRegistrationOtp = async (req, res, next) => {
+  try {
+    const email = String(req.body.email || "").trim().toLowerCase();
+    if (!email || !allowedUniversityEmail(email)) {
+      return res.status(400).json({ success: false, message: "Use your official Sukkur IBA email ending in @iba-suk.edu.pk." });
+    }
+    const [existing] = await db.execute("SELECT id FROM users WHERE email = ?", [email]);
+    if (existing.length) return res.status(409).json({ success: false, message: "An account with this email already exists." });
+
+    const [recent] = await db.execute(
+      "SELECT created_at FROM registration_otps WHERE email = ? ORDER BY id DESC LIMIT 1", [email]
+    );
+    if (recent.length && Date.now() - new Date(recent[0].created_at).getTime() < 60 * 1000) {
+      return res.status(429).json({ success: false, message: "Please wait 60 seconds before requesting another OTP." });
+    }
+
+    const otp = String(crypto.randomInt(100000, 1000000));
+    const otpHash = crypto.createHash("sha256").update(otp).digest("hex");
+    await db.execute(
+      "INSERT INTO registration_otps (email, otp_hash, expires_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 10 MINUTE))",
+      [email, otpHash]
+    );
+    await sendMail({
+      to: email,
+      subject: "Your Campus Resource Hub verification code",
+      text: `Your verification code is ${otp}. It expires in 10 minutes. Do not share this code with anyone.`,
+      html: `<p>Your Campus Resource Hub verification code is:</p><h2 style="letter-spacing:4px">${otp}</h2><p>This code expires in 10 minutes. Do not share it with anyone.</p>`
+    });
+    res.json({ success: true, message: "OTP sent. Check your university email inbox and spam folder." });
+  } catch (error) { next(error); }
+};
+
 exports.register = async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) return res.status(422).json({ success: false, errors: errors.array() });
 
-    const { fullname, email, password } = req.body;
+    const { fullname, email, password, otp } = req.body;
     const normalizedEmail = email.trim().toLowerCase();
     if (!allowedUniversityEmail(normalizedEmail)) {
       return res.status(400).json({ success: false, message: "Please use your official Sukkur IBA email address." });
     }
+
+    if (!/^\\d{6}$/.test(String(otp || ""))) return res.status(400).json({ success: false, message: "Enter the 6-digit email OTP." });
+    const otpHash = crypto.createHash("sha256").update(String(otp)).digest("hex");
+    const [otpRows] = await db.execute(
+      "SELECT id FROM registration_otps WHERE email = ? AND otp_hash = ? AND used_at IS NULL AND expires_at > NOW() ORDER BY id DESC LIMIT 1",
+      [normalizedEmail, otpHash]
+    );
+    if (!otpRows.length) return res.status(400).json({ success: false, message: "OTP is invalid or expired. Request a new code." });
 
     const [existing] = await db.execute("SELECT id FROM users WHERE email = ?", [normalizedEmail]);
     if (existing.length) return res.status(409).json({ success: false, message: "An account with this email already exists." });
@@ -31,6 +71,7 @@ exports.register = async (req, res, next) => {
       [fullname.trim(), normalizedEmail, passwordHash, req.body.department || null, req.body.program || null, req.body.semester || null, req.body.phone || null]
     );
 
+    await db.execute("UPDATE registration_otps SET used_at = NOW() WHERE id = ?", [otpRows[0].id]);
     await new Promise((resolve, reject) => req.session.regenerate(err => err ? reject(err) : resolve()));
     req.session.user = { id: result.insertId, fullName: fullname.trim(), email: normalizedEmail, role: "student" };
     await new Promise((resolve, reject) => req.session.save(err => err ? reject(err) : resolve()));
