@@ -167,3 +167,9 @@ exports.adminDeleteBook = async(req,res,next)=>{
     res.json({success:true,message:"Book listing removed."});
   }catch(e){next(e);}
 };
+exports.adminAllResources = async (_req,res,next)=>{
+  try{
+    const [rows]=await db.execute(`SELECT r.id,r.title,r.description,r.status,r.original_file_name,r.created_at,r.download_count,u.full_name AS uploader,c.name AS category FROM resources r JOIN users u ON u.id=r.user_id JOIN categories c ON c.id=r.category_id ORDER BY r.created_at DESC`);
+    res.json({success:true,resources:rows});
+  }catch(e){next(e);}
+};
