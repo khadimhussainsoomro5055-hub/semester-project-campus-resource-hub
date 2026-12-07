@@ -11,7 +11,7 @@ This branch adds the Node.js/Express backend foundation while retaining the exis
 1. Start **Apache** (optional for phpMyAdmin) and **MySQL** from XAMPP.
 2. Open phpMyAdmin at http://localhost/phpmyadmin.
 3. Select the **Import** tab and import `database/schema.sql`.
-4. The script creates the `campus_resource_hub` database and its tables.
+4. The script creates the `campus_resource_hub` database and its tables. For a fresh setup, import this updated schema once. If you imported an earlier version of the backend schema, first back up your database and then import `database/migrations/001_backend_completion.sql` instead.
 
 Alternatively, run the SQL file from the MySQL command line.
 
@@ -85,7 +85,7 @@ All API routes except login, registration, password reset, and health require an
 - Password: `POST /api/auth/change-password`
 
 ## Important notes
-- The main student and administrator screens are connected to the MySQL APIs. Run the full workflow tests below on your local XAMPP installation before using real student data.
+- The main student and administrator screens are connected to the MySQL APIs. Run the full workflow tests below on your local XAMPP installation before using real student data. The migration file is for databases created from the earlier backend schema; do not run it after importing the latest full schema because the book columns would already exist.
 - Uploaded documents are stored under `uploads/resources`; the database stores their metadata and path. Do not expose the uploads folder through static hosting.
 - For production deployment, use HTTPS, a strong session secret, secure cookie settings, backups, and a proper SMTP account configuration.
 
