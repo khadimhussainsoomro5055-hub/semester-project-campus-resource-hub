@@ -34,7 +34,7 @@
   try{const data=await apiRequest("/api/books/requests/mine");requests=data.requests;render();}
   catch(e){alert(e.message);}
  }
- tabs.forEach(tab=>tab.addEventListener("click",()=>{current=tab.textContent.trim();tabs.forEach(t=>t.classList.toggle("active-tab",t===tab));render();}));
+ tabs.forEach(tab=>tab.addEventListener("click",()=>{const label=tab.textContent.trim().toLowerCase();current=label.includes("all")?"All":label.includes("pending")?"pending":label.includes("approv")||label.includes("accept")?"accepted":label.includes("complete")||label.includes("return")?"returned":label.includes("reject")?"rejected":"All";tabs.forEach(t=>t.classList.toggle("active-tab",t===tab));render();}));
  search?.addEventListener("input",render);
  await load();
 })();
