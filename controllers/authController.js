@@ -5,7 +5,7 @@ const db = require("../config/database");
 const { sendMail } = require("../config/mailer");
 
 function allowedUniversityEmail(email) {
-  const domains = (process.env.IBA_EMAIL_DOMAINS || "iba.edu.pk")
+  const domains = (process.env.IBA_EMAIL_DOMAINS || "iba-suk.edu.pk")
     .split(",").map(value => value.trim().toLowerCase()).filter(Boolean);
   const domain = String(email).toLowerCase().split("@")[1];
   return domains.includes(domain);
@@ -27,7 +27,7 @@ exports.sendRegistrationOtp = async (req, res, next) => {
       return res.status(429).json({ success: false, message: "Please wait 60 seconds before requesting another OTP." });
     }
 
-    const otp = String(crypto.randomInt(100000, 1000000));
+    if (!process.env.SMTP_USER || !process.env.SMTP_PASS) return res.status(503).json({ success: false, message: "Email service is not configured. Ask the administrator to configure Gmail SMTP." });\n\n    const otp = String(crypto.randomInt(100000, 1000000));
     const otpHash = crypto.createHash("sha256").update(otp).digest("hex");
     await db.execute(
       "INSERT INTO registration_otps (email, otp_hash, expires_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 10 MINUTE))",
