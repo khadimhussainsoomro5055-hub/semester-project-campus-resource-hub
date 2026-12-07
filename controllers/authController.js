@@ -54,7 +54,7 @@ exports.register = async (req, res, next) => {
       return res.status(400).json({ success: false, message: "Please use your official Sukkur IBA email address." });
     }
 
-    if (!/^\\d{6}$/.test(String(otp || ""))) return res.status(400).json({ success: false, message: "Enter the 6-digit email OTP." });
+    if (!/^\d{6}$/.test(String(otp || ""))) return res.status(400).json({ success: false, message: "Enter the 6-digit email OTP." });
     const otpHash = crypto.createHash("sha256").update(String(otp)).digest("hex");
     const [otpRows] = await db.execute(
       "SELECT id FROM registration_otps WHERE email = ? AND otp_hash = ? AND used_at IS NULL AND expires_at > NOW() ORDER BY id DESC LIMIT 1",
