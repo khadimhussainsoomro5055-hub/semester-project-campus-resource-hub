@@ -35,7 +35,7 @@ exports.updateProfile = async (req,res,next) => {
   try {
     const {full_name,department,program,semester,phone}=req.body;
     if(!full_name || full_name.trim().length<2) return res.status(400).json({success:false,message:"Enter a valid full name."});
-    await db.execute("UPDATE users SET full_name=?, department=?, program=?, semester=?, phone=? WHERE id=?",
+    await db.execute("UPDATE users SET full_name=?, department=?, program=COALESCE(NULLIF(?,''),program), semester=?, phone=? WHERE id=?",
       [full_name.trim(),department||null,program||null,semester||null,phone||null,req.session.user.id]);
     req.session.user.fullName=full_name.trim();
     res.json({success:true,message:"Profile updated successfully."});
