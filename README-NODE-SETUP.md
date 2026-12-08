@@ -17,6 +17,8 @@ Alternatively, run the SQL file from the MySQL command line.
 
 If you already created the database using an older version of the schema, run `database/migrations/2026-12-interactive-data.sql` once to add the interactive profile, book, report, announcement, and support tables/columns. Do not run that one-time migration after importing the updated schema into a new database.
 
+Existing databases also need `database/migrations/2026-12-resource-covers.sql` to add optional resource cover photos.
+
 ## 2. Configure environment variables
 1. Copy `.env.example` to a new file named `.env`.
 2. For a standard XAMPP installation, use:

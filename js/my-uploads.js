@@ -27,6 +27,18 @@ function renderUploads() {
     content.className = "upload-card-content";
     const cover = document.createElement("div");
     cover.className = "book-cover cover-one";
+    if (resource.coverUrl) {
+      cover.classList.add("has-photo");
+      const coverImage = document.createElement("img");
+      coverImage.className = "upload-cover-image";
+      coverImage.src = resource.coverUrl;
+      coverImage.alt = `${resource.title} cover`;
+      coverImage.addEventListener("error", () => {
+        coverImage.remove();
+        cover.classList.remove("has-photo");
+      }, { once: true });
+      cover.appendChild(coverImage);
+    }
     const coverTitle = document.createElement("span");
     coverTitle.textContent = resource.title;
     cover.appendChild(coverTitle);

@@ -11,22 +11,40 @@ function removeUploadedFile(filePath) {
 }
 
 exports.create = async (req, res, next) => {
+  const resourceFile = req.files?.resourceFile?.[0];
+  const coverImage = req.files?.coverImage?.[0];
   try {
-    if (!req.file) return res.status(400).json({ success: false, message: "Select a resource file." });
+    if (!resourceFile) {
+      if (coverImage) removeUploadedFile(coverImage.path);
+      return res.status(400).json({ success: false, message: "Select a resource file." });
+    }
+    if (coverImage && coverImage.size > 2 * 1024 * 1024) {
+      removeUploadedFile(resourceFile.path);
+      removeUploadedFile(coverImage.path);
+      return res.status(400).json({ success: false, message: "Cover photos must be smaller than 2 MB." });
+    }
     const { title, description = "", category_id, course = "", department = "", semester = "" } = req.body;
     if (!title || !category_id) {
-      removeUploadedFile(req.file.path);
+      removeUploadedFile(resourceFile.path);
+      if (coverImage) removeUploadedFile(coverImage.path);
       return res.status(400).json({ success: false, message: "Title and category are required." });
     }
     const [result] = await db.execute(
       `INSERT INTO resources
-       (user_id, category_id, title, description, course, department, semester, original_file_name, stored_file_name, file_path, mime_type, file_size, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`,
+       (user_id, category_id, title, description, course, department, semester, original_file_name, stored_file_name,
+        file_path, cover_path, mime_type, file_size, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`,
       [req.session.user.id, Number(category_id), title.trim(), description.trim(), course.trim(), department.trim(), semester,
-       req.file.originalname, req.file.filename, path.relative(path.join(__dirname, ".."), req.file.path), req.file.mimetype, req.file.size]
+       resourceFile.originalname, resourceFile.filename, path.relative(path.join(__dirname, ".."), resourceFile.path),
+       coverImage ? path.relative(path.join(__dirname, ".."), coverImage.path) : null,
+       resourceFile.mimetype, resourceFile.size]
     );
     res.status(201).json({ success: true, message: "Resource uploaded and submitted for admin approval.", resourceId: result.insertId });
-  } catch (error) { if (req.file) removeUploadedFile(req.file.path); next(error); }
+  } catch (error) {
+    removeUploadedFile(resourceFile.path);
+    if (coverImage) removeUploadedFile(coverImage.path);
+    next(error);
+  }
 };
 
 exports.listApproved = async (req, res, next) => {
@@ -34,7 +52,7 @@ exports.listApproved = async (req, res, next) => {
     const search = `%${String(req.query.search || "").trim()}%`;
     const category = req.query.category ? Number(req.query.category) : null;
     const [rows] = await db.execute(
-      `SELECT r.id, r.title, r.description, r.course, r.department, r.semester, r.original_file_name,
+      `SELECT r.id, r.title, r.description, r.course, r.department, r.semester, r.original_file_name, r.cover_path,
               r.file_size, r.download_count, r.created_at, c.name AS category,
               u.full_name AS uploader
        FROM resources r JOIN categories c ON c.id = r.category_id JOIN users u ON u.id = r.user_id
@@ -43,7 +61,13 @@ exports.listApproved = async (req, res, next) => {
        ORDER BY r.created_at DESC`,
       [search, search, search, category, category]
     );
-    res.json({ success: true, resources: rows });
+    res.json({
+      success: true,
+      resources: rows.map(({ cover_path, ...resource }) => ({
+        ...resource,
+        coverUrl: cover_path ? `/api/resources/${resource.id}/cover` : null
+      }))
+    });
   } catch (error) { next(error); }
 };
 
@@ -51,19 +75,25 @@ exports.myUploads = async (req, res, next) => {
   try {
     const [rows] = await db.execute(
       `SELECT r.id, r.title, r.description, r.course, r.department, r.semester, r.original_file_name,
-              r.status, r.rejection_reason, r.created_at, r.download_count, c.name AS category
+              r.cover_path, r.status, r.rejection_reason, r.created_at, r.download_count, c.name AS category
        FROM resources r JOIN categories c ON c.id = r.category_id
        WHERE r.user_id = ? ORDER BY r.created_at DESC`,
       [req.session.user.id]
     );
-    res.json({ success: true, resources: rows });
+    res.json({
+      success: true,
+      resources: rows.map(({ cover_path, ...resource }) => ({
+        ...resource,
+        coverUrl: cover_path ? `/api/resources/${resource.id}/cover` : null
+      }))
+    });
   } catch (error) { next(error); }
 };
 
 exports.deleteMine = async (req, res, next) => {
   try {
     const [rows] = await db.execute(
-      "SELECT id, file_path FROM resources WHERE id = ? AND user_id = ?",
+      "SELECT id, file_path, cover_path FROM resources WHERE id = ? AND user_id = ?",
       [req.params.id, req.session.user.id]
     );
     if (!rows.length) return res.status(404).json({ success: false, message: "Your resource was not found." });
@@ -74,6 +104,14 @@ exports.deleteMine = async (req, res, next) => {
       fs.unlink(filePath, error => {
         if (error && error.code !== "ENOENT") console.error("Resource file cleanup failed:", error.message);
       });
+    }
+    if (rows[0].cover_path) {
+      const coverPath = path.resolve(__dirname, "..", rows[0].cover_path);
+      if (coverPath.startsWith(path.resolve(__dirname, "..", "uploads", "resource-covers") + path.sep)) {
+        fs.unlink(coverPath, error => {
+          if (error && error.code !== "ENOENT") console.error("Resource cover cleanup failed:", error.message);
+        });
+      }
     }
     res.json({ success: true, message: "Resource deleted." });
   } catch (error) { next(error); }
@@ -96,6 +134,26 @@ exports.download = async (req, res, next) => {
     }
     await db.execute("UPDATE resources SET download_count = download_count + 1 WHERE id = ?", [resource.id]);
     res.download(absolutePath, resource.original_file_name);
+  } catch (error) { next(error); }
+};
+
+exports.cover = async (req, res, next) => {
+  try {
+    const [rows] = await db.execute(
+      "SELECT cover_path, status, user_id FROM resources WHERE id = ?",
+      [req.params.id]
+    );
+    const resource = rows[0];
+    if (!resource || !resource.cover_path ||
+        (resource.status !== "approved" &&
+         String(resource.user_id) !== String(req.session.user.id) &&
+         req.session.user.role !== "admin")) {
+      return res.status(404).end();
+    }
+    const coverPath = path.resolve(__dirname, "..", resource.cover_path);
+    const coverRoot = path.resolve(__dirname, "..", "uploads", "resource-covers") + path.sep;
+    if (!coverPath.startsWith(coverRoot)) return res.status(404).end();
+    res.sendFile(coverPath);
   } catch (error) { next(error); }
 };
 

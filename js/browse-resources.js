@@ -9,6 +9,8 @@ const sort = document.getElementById("sort-filter");
 const grid = document.querySelector(".resources-grid");
 const results = document.querySelector(".browse-results");
 const pagination = document.querySelector(".browse-pagination");
+const gridViewButton = document.querySelector(".grid-view");
+const listViewButton = document.querySelector('[aria-label="List View"]');
 const perPage = 8;
 let currentPage = 1;
 let resources = [];
@@ -63,6 +65,14 @@ function render() {
   }
 }
 
+function setView(isList) {
+  grid.classList.toggle("list-view", isList);
+  gridViewButton.classList.toggle("selected", !isList);
+  listViewButton.classList.toggle("selected", isList);
+  gridViewButton.setAttribute("aria-pressed", String(!isList));
+  listViewButton.setAttribute("aria-pressed", String(isList));
+}
+
 async function loadBookmarks() {
   const result = await apiFetch("/api/users/bookmarks");
   bookmarks = new Set(result.bookmarks.map(String));
@@ -107,8 +117,9 @@ topSearch.addEventListener("keydown", event => {
   if (event.key === "Enter") searchButton.click();
 });
 
-document.querySelector(".grid-view").addEventListener("click", () => { grid.style.gridTemplateColumns = ""; });
-document.querySelector('[aria-label="List View"]').addEventListener("click", () => { grid.style.gridTemplateColumns = "1fr"; });
+gridViewButton.addEventListener("click", () => setView(false));
+listViewButton.addEventListener("click", () => setView(true));
+setView(false);
 
 window.resourcesListPromise.then(async loaded => {
   resources = loaded;

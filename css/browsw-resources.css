@@ -172,7 +172,7 @@
     height: 20px;
 }
 
-.view-buttons .grid-view {
+.view-buttons button.selected {
     background: var(--color-primary);
     color: var(--color-white);
     border-color: var(--color-primary);
@@ -198,6 +198,7 @@
 .resources-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: stretch;
     gap: 20px;
 }
 
@@ -207,6 +208,8 @@
 .resource-card {
     min-width: 0;
     overflow: hidden;
+    display: flex;
+    flex-direction: column;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-large);
     background: var(--color-surface);
@@ -231,13 +234,36 @@
     color: var(--color-white);
 }
 
+.resource-cover.has-photo {
+    background: #102653;
+}
+
+.resource-cover-image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
 .resource-cover h2 {
     position: relative;
     z-index: 1;
+    max-width: calc(100% - 34px);
     margin: 0;
     font-size: 20px;
     line-height: 1.2;
     font-weight: 800;
+    overflow-wrap: anywhere;
+    text-shadow: 0 1px 5px rgba(0, 0, 0, 0.65);
+}
+
+.resource-cover.has-photo::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.28), transparent 55%, rgba(0, 0, 0, 0.2));
+    pointer-events: none;
 }
 
 .resource-cover p {
@@ -361,16 +387,24 @@
 ========================================= */
 
 .resource-info {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
     padding: 12px;
 }
 
 .resource-info h3 {
-    min-height: 39px;
+    min-height: 3em;
     margin: 0 0 8px;
     color: var(--color-text);
     font-size: 13px;
     line-height: 1.5;
     font-weight: 800;
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow-wrap: anywhere;
 }
 
 
@@ -431,6 +465,48 @@
     color: var(--color-text-muted);
     font-size: 11px;
     font-weight: 600;
+}
+
+.resource-info > .download-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 39px;
+    margin-top: auto;
+    padding: 8px 12px;
+    text-align: center;
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.resources-grid.list-view {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.resources-grid.list-view .resource-card {
+    display: grid;
+    grid-template-columns: minmax(180px, 28%) minmax(0, 1fr);
+}
+
+.resources-grid.list-view .resource-cover {
+    height: auto;
+    min-height: 190px;
+}
+
+.resources-grid.list-view .resource-info {
+    padding: 16px 20px;
+}
+
+.resources-grid.list-view .resource-info h3 {
+    min-height: 0;
+}
+
+.resources-grid.list-view .resource-info > .download-button {
+    width: fit-content;
+    min-width: 160px;
+    margin-top: 14px;
 }
 
 .download-info svg {
@@ -582,6 +658,23 @@
 
     .resource-info h3 {
         min-height: 0;
+    }
+
+    .resources-grid.list-view .resource-card {
+        grid-template-columns: 1fr;
+    }
+
+    .resources-grid.list-view .resource-cover {
+        height: 160px;
+        min-height: 0;
+    }
+
+    .resources-grid.list-view .resource-info {
+        padding: 12px;
+    }
+
+    .resources-grid.list-view .resource-info > .download-button {
+        width: 100%;
     }
 
     .browse-pagination {

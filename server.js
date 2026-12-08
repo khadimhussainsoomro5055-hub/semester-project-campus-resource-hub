@@ -82,7 +82,8 @@ app.use((err, req, res, _next) => {
   console.error(err);
   if (err.code === "LIMIT_FILE_SIZE") return res.status(413).json({ success: false, message: "File is larger than the configured upload limit." });
   if (err.code === "INVALID_PROFILE_PHOTO") return res.status(400).json({ success: false, message: err.message });
-  if (err.name === "MulterError" || err.message?.startsWith("Only PDF")) {
+  if (err.name === "MulterError" || err.message?.startsWith("Only PDF") ||
+      err.message?.startsWith("Cover photos must be JPG")) {
     return res.status(400).json({ success: false, message: err.message });
   }
   res.status(500).json({ success: false, message: "An unexpected server error occurred." });

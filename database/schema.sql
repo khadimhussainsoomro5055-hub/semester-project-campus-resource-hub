@@ -40,6 +40,7 @@ CREATE TABLE IF NOT EXISTS resources (
   original_file_name VARCHAR(255) NOT NULL,
   stored_file_name VARCHAR(255) NOT NULL,
   file_path VARCHAR(500) NOT NULL,
+  cover_path VARCHAR(500) NULL,
   mime_type VARCHAR(120) NOT NULL,
   file_size BIGINT UNSIGNED NOT NULL,
   status ENUM('pending','approved','rejected','removed') NOT NULL DEFAULT 'pending',

@@ -133,6 +133,11 @@
     font-weight: 800;
 }
 
+.resource-cover-photo {
+    object-fit: cover;
+    border: 1px solid var(--color-border);
+}
+
 .file-pdf { background-color: var(--color-danger); }
 .file-ppt { background-color: var(--color-primary); }
 .file-green { background-color: var(--color-success); }

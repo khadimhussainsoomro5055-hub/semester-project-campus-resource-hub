@@ -27,6 +27,7 @@ if (togglePassword) {
 }
 
 const savedEmail = localStorage.getItem("rememberedEmail");
+
 if (savedEmail && emailInput && rememberCheckbox) {
   emailInput.value = savedEmail;
   rememberCheckbox.checked = true;
@@ -39,9 +40,11 @@ if (loginForm) {
 
     const email = emailInput.value.trim().toLowerCase();
     const password = passwordInput.value;
-    if (!email || !password) return message(loginMessage, "Enter your university email and password.");
+    if (!email || !password) 
+      return message(loginMessage, "Enter your university email and password.");
 
     const button = document.querySelector("#signInButton");
+
     button.disabled = true;
     button.textContent = "Signing In...";
 
@@ -52,13 +55,20 @@ if (loginForm) {
         credentials: "same-origin",
         body: JSON.stringify({ email, password })
       });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.message || "Unable to sign in.");
 
-      if (rememberCheckbox.checked) localStorage.setItem("rememberedEmail", email);
-      else localStorage.removeItem("rememberedEmail");
+      const result = await response.json();
+
+      if (!response.ok) 
+        throw new Error(result.message || "Unable to sign in.");
+
+      if (rememberCheckbox.checked) 
+        localStorage.setItem("rememberedEmail", email);
+      
+      else 
+        localStorage.removeItem("rememberedEmail");
 
       window.location.assign(result.redirect || "/index.html");
+
     } catch (error) {
       message(loginMessage, error.message);
       button.disabled = false;
@@ -86,8 +96,11 @@ if (backToLogin) {
 
 if (resetForm) {
   resetForm.addEventListener("submit", async event => {
+    
     event.preventDefault();
+    
     const email = document.querySelector("#resetEmail").value.trim().toLowerCase();
+    
     try {
       const response = await fetch("/api/auth/forgot-password", {
         method: "POST",
@@ -95,9 +108,13 @@ if (resetForm) {
         credentials: "same-origin",
         body: JSON.stringify({ email })
       });
+
       const result = await response.json();
-      if (!response.ok) throw new Error(result.message || "Unable to send reset email.");
+
+      if (!response.ok) 
+        throw new Error(result.message || "Unable to send reset email.");
       message(resetMessage, result.message, true);
+
     } catch (error) {
       message(resetMessage, error.message);
     }

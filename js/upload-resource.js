@@ -1,6 +1,42 @@
 const uploadForm = document.querySelector(".upload-left form");
 const resourceFile = document.getElementById("resourceFile");
+const coverImage = document.getElementById("coverImage");
 const categorySelect = document.getElementById("category");
+const coverPreview = document.querySelector(".cover-preview");
+let coverPreviewUrl = null;
+
+function clearCoverPreview(resetInput) {
+  if (coverPreviewUrl) URL.revokeObjectURL(coverPreviewUrl);
+  coverPreviewUrl = null;
+  coverPreview?.querySelector("img")?.remove();
+  coverPreview?.classList.remove("has-photo");
+  if (resetInput && coverImage) coverImage.value = "";
+}
+
+if (coverImage && coverPreview) {
+  coverImage.addEventListener("change", () => {
+    clearCoverPreview(false);
+
+    const file = coverImage.files[0];
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 2 * 1024 * 1024) {
+      coverImage.value = "";
+      showMessage("Choose a JPG, PNG or WebP cover photo smaller than 2 MB.");
+      return;
+    }
+
+    coverPreviewUrl = URL.createObjectURL(file);
+    const image = document.createElement("img");
+    image.src = coverPreviewUrl;
+    image.alt = "Selected resource cover photo";
+    image.addEventListener("error", () => {
+      clearCoverPreview(true);
+      showMessage("The selected cover photo could not be previewed. Choose a valid image.");
+    }, { once: true });
+    coverPreview.prepend(image);
+    coverPreview.classList.add("has-photo");
+  });
+}
 
 async function loadResourceCategories() {
   try {
@@ -21,6 +57,7 @@ async function loadResourceCategories() {
 if (categorySelect) loadResourceCategories();
 
 if (uploadForm) {
+  uploadForm.addEventListener("reset", () => clearCoverPreview(true));
   uploadForm.addEventListener("submit", async event => {
     event.preventDefault();
     const file = resourceFile.files[0];
@@ -39,6 +76,10 @@ if (uploadForm) {
       alert("File size must not exceed 15 MB.");
       return;
     }
+    if (coverImage.files[0]?.size > 2 * 1024 * 1024) {
+      alert("Cover photos must be smaller than 2 MB.");
+      return;
+    }
 
     const data = new FormData();
     data.append("title", title);
@@ -48,6 +89,7 @@ if (uploadForm) {
     data.append("semester", semester);
     data.append("description", description);
     data.append("resourceFile", file);
+    if (coverImage.files[0]) data.append("coverImage", coverImage.files[0]);
 
     const button = uploadForm.querySelector('button[type="submit"]');
     const original = button.innerHTML;
@@ -64,6 +106,7 @@ if (uploadForm) {
       if (!response.ok) throw new Error(result.message || "Upload failed.");
       alert(result.message);
       uploadForm.reset();
+      clearCoverPreview(true);
     } catch (error) {
       alert(error.message);
     } finally {
