@@ -13,8 +13,20 @@ const currentPassword = document.getElementById("current-password");
 const newPassword = document.getElementById("new-password");
 const confirmPassword = document.getElementById("confirm-password");
 const updatePasswordButton = document.querySelector(".update-password-button");
+const logoutButton = document.getElementById("logout");
 let loggedInUser = null;
 let preferences = { notifications: [], privacy: [] };
+
+logoutButton.addEventListener("click", async () => {
+  logoutButton.disabled = true;
+  try {
+    const result = await apiFetch("/api/auth/logout", { method: "POST" });
+    window.location.assign(result.redirect || "/landing-page.html");
+  } catch (error) {
+    showMessage(error.message);
+    logoutButton.disabled = false;
+  }
+});
 
 function setProfileEditing(editable) {
   fullName.disabled = !editable;

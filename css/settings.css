@@ -29,6 +29,15 @@ body {
     flex-shrink: 0;
 }
 
+.sign-out-button {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
 /* Main content alignment */
 
 .main-content {
