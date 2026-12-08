@@ -42,7 +42,7 @@ CREATE TABLE IF NOT EXISTS resources (
   file_path VARCHAR(500) NOT NULL,
   mime_type VARCHAR(120) NOT NULL,
   file_size BIGINT UNSIGNED NOT NULL,
-  status ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending',
+  status ENUM('pending','approved','rejected','removed') NOT NULL DEFAULT 'pending',
   rejection_reason VARCHAR(500) NULL,
   reviewed_by BIGINT UNSIGNED NULL,
   reviewed_at DATETIME NULL,
@@ -67,6 +67,9 @@ CREATE TABLE IF NOT EXISTS book_listings (
   cover_path VARCHAR(500) NULL,
   availability ENUM('available','unavailable') NOT NULL DEFAULT 'available',
   status ENUM('active','removed') NOT NULL DEFAULT 'active',
+  department VARCHAR(120) NULL,
+  semester VARCHAR(30) NULL,
+  pickup_location VARCHAR(180) NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   CONSTRAINT fk_books_user FOREIGN KEY (user_id) REFERENCES users(id),
@@ -91,17 +94,65 @@ CREATE TABLE IF NOT EXISTS book_requests (
 
 CREATE TABLE IF NOT EXISTS reports (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  resource_id BIGINT UNSIGNED NOT NULL,
+  content_type ENUM('resource','book') NOT NULL DEFAULT 'resource',
+  resource_id BIGINT UNSIGNED NULL,
+  book_id BIGINT UNSIGNED NULL,
   reporter_id BIGINT UNSIGNED NOT NULL,
   reason VARCHAR(100) NOT NULL,
   details TEXT NULL,
   status ENUM('open','reviewed','dismissed') NOT NULL DEFAULT 'open',
   reviewed_by BIGINT UNSIGNED NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT fk_reports_resource FOREIGN KEY (resource_id) REFERENCES resources(id),
+  CONSTRAINT fk_reports_resource FOREIGN KEY (resource_id) REFERENCES resources(id) ON DELETE SET NULL,
+  CONSTRAINT fk_reports_book FOREIGN KEY (book_id) REFERENCES book_listings(id) ON DELETE SET NULL,
   CONSTRAINT fk_reports_reporter FOREIGN KEY (reporter_id) REFERENCES users(id),
   CONSTRAINT fk_reports_reviewer FOREIGN KEY (reviewed_by) REFERENCES users(id) ON DELETE SET NULL,
   INDEX idx_reports_status (status)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS user_profiles (
+  user_id BIGINT UNSIGNED PRIMARY KEY,
+  campus VARCHAR(120) NULL,
+  bio VARCHAR(1000) NULL,
+  CONSTRAINT fk_user_profiles_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS user_settings (
+  user_id BIGINT UNSIGNED PRIMARY KEY,
+  notification_preferences JSON NULL,
+  privacy_preferences JSON NULL,
+  CONSTRAINT fk_user_settings_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS support_messages (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT UNSIGNED NOT NULL,
+  subject VARCHAR(100) NOT NULL,
+  message VARCHAR(500) NOT NULL,
+  status ENUM('pending','resolved') NOT NULL DEFAULT 'pending',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_support_messages_user FOREIGN KEY (user_id) REFERENCES users(id),
+  INDEX idx_support_messages_status_created (status, created_at)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS announcements (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(180) NOT NULL,
+  message VARCHAR(1000) NOT NULL,
+  created_by BIGINT UNSIGNED NOT NULL,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_announcements_admin FOREIGN KEY (created_by) REFERENCES users(id),
+  INDEX idx_announcements_active_created (is_active, created_at)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS bookmarks (
+  user_id BIGINT UNSIGNED NOT NULL,
+  resource_id BIGINT UNSIGNED NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, resource_id),
+  CONSTRAINT fk_bookmarks_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_bookmarks_resource FOREIGN KEY (resource_id) REFERENCES resources(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS notifications (

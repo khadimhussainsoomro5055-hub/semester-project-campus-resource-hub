@@ -2,12 +2,20 @@ const fs = require("fs");
 const path = require("path");
 const db = require("../config/database");
 
+function removeUploadedFile(filePath) {
+  fs.unlink(filePath, error => {
+    if (error && error.code !== "ENOENT") {
+      console.error("Failed to remove incomplete resource upload:", error.message);
+    }
+  });
+}
+
 exports.create = async (req, res, next) => {
   try {
     if (!req.file) return res.status(400).json({ success: false, message: "Select a resource file." });
     const { title, description = "", category_id, course = "", department = "", semester = "" } = req.body;
     if (!title || !category_id) {
-      fs.unlink(req.file.path, () => {});
+      removeUploadedFile(req.file.path);
       return res.status(400).json({ success: false, message: "Title and category are required." });
     }
     const [result] = await db.execute(
@@ -18,7 +26,7 @@ exports.create = async (req, res, next) => {
        req.file.originalname, req.file.filename, path.relative(path.join(__dirname, ".."), req.file.path), req.file.mimetype, req.file.size]
     );
     res.status(201).json({ success: true, message: "Resource uploaded and submitted for admin approval.", resourceId: result.insertId });
-  } catch (error) { if (req.file) fs.unlink(req.file.path, () => {}); next(error); }
+  } catch (error) { if (req.file) removeUploadedFile(req.file.path); next(error); }
 };
 
 exports.listApproved = async (req, res, next) => {
@@ -42,10 +50,32 @@ exports.listApproved = async (req, res, next) => {
 exports.myUploads = async (req, res, next) => {
   try {
     const [rows] = await db.execute(
-      "SELECT id, title, original_file_name, status, created_at, download_count FROM resources WHERE user_id = ? ORDER BY created_at DESC",
+      `SELECT r.id, r.title, r.description, r.course, r.department, r.semester, r.original_file_name,
+              r.status, r.rejection_reason, r.created_at, r.download_count, c.name AS category
+       FROM resources r JOIN categories c ON c.id = r.category_id
+       WHERE r.user_id = ? ORDER BY r.created_at DESC`,
       [req.session.user.id]
     );
     res.json({ success: true, resources: rows });
+  } catch (error) { next(error); }
+};
+
+exports.deleteMine = async (req, res, next) => {
+  try {
+    const [rows] = await db.execute(
+      "SELECT id, file_path FROM resources WHERE id = ? AND user_id = ?",
+      [req.params.id, req.session.user.id]
+    );
+    if (!rows.length) return res.status(404).json({ success: false, message: "Your resource was not found." });
+
+    await db.execute("DELETE FROM resources WHERE id = ? AND user_id = ?", [req.params.id, req.session.user.id]);
+    const filePath = path.resolve(__dirname, "..", rows[0].file_path);
+    if (filePath.startsWith(path.resolve(__dirname, "..", "uploads") + path.sep)) {
+      fs.unlink(filePath, error => {
+        if (error && error.code !== "ENOENT") console.error("Resource file cleanup failed:", error.message);
+      });
+    }
+    res.json({ success: true, message: "Resource deleted." });
   } catch (error) { next(error); }
 };
 
@@ -56,7 +86,8 @@ exports.download = async (req, res, next) => {
       [req.params.id]
     );
     const resource = rows[0];
-    if (!resource || (resource.status !== "approved" && resource.user_id !== req.session.user.id && req.session.user.role !== "admin")) {
+    if (!resource || resource.status === "removed" ||
+        (resource.status !== "approved" && resource.user_id !== req.session.user.id && req.session.user.role !== "admin")) {
       return res.status(404).json({ success: false, message: "Resource not found." });
     }
     const absolutePath = path.resolve(__dirname, "..", resource.file_path);

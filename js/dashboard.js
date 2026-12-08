@@ -1,344 +1,163 @@
+const welcomeName = document.querySelector(".welcome-text h1");
+const resourceList = document.querySelector(".resource-list");
+const activitySection = document.querySelector(".recent-activity");
+const announcementsSection = document.querySelector(".announcements");
+const searchInput = document.querySelector(".search-box input");
+const searchButton = document.querySelector(".search-button");
+const categorySelect = document.querySelector(".search-category");
 
-let loggedInUser = JSON.parse(
-    localStorage.getItem("loggedInUser")
-);
+function resourceItem(resource) {
+  const item = document.createElement("article");
+  item.className = "resource-item";
+  const extension = (resource.original_file_name.split(".").pop() || "FILE").toUpperCase();
+  const icon = document.createElement("div");
+  icon.className = `file-icon file-${extension === "PDF" ? "pdf" : ["PPT", "PPTX"].includes(extension) ? "ppt" : "green"}`;
+  icon.textContent = extension;
 
-// Dashboard elements
-let welcomeName = document.querySelector(".welcome-text h1");
-let profileName = document.querySelector(".profile-info h4");
-let profileDepartment = document.querySelector(".profile-info p");
-let profileAvatar = document.querySelector(".profile-avatar");
+  const details = document.createElement("div");
+  details.className = "resource-details";
+  const title = document.createElement("h3");
+  title.textContent = resource.title;
+  const tags = document.createElement("div");
+  tags.className = "resource-tags";
+  [resource.department || "—", resource.semester || "—", resource.category].forEach(value => {
+    const tag = document.createElement("span");
+    tag.textContent = value;
+    tags.appendChild(tag);
+  });
+  const uploader = document.createElement("p");
+  uploader.className = "uploaded-by";
+  uploader.textContent = `Uploaded by ${resource.uploader}`;
+  details.append(title, tags, uploader);
 
-let resourceList = document.querySelector(".resource-list");
-let activitySection = document.querySelector(".recent-activity");
+  const meta = document.createElement("div");
+  meta.className = "resource-meta";
+  const date = document.createElement("p");
+  date.textContent = new Date(resource.created_at).toLocaleDateString();
+  const downloads = document.createElement("span");
+  downloads.className = "download-count";
+  downloads.textContent = `${resource.download_count} downloads`;
+  meta.append(date, downloads);
 
-let searchInput = document.querySelector(".search-box input");
-let searchButton = document.querySelector(".search-button");
-let categorySelect = document.querySelector(".search-category");
+  const link = document.createElement("a");
+  link.className = "download-button";
+  link.href = `/api/resources/${resource.id}/download`;
+  link.textContent = "Download";
+  item.append(icon, details, meta, link);
+  return item;
+}
 
+function activityItem(text, date, kind) {
+  const item = document.createElement("div");
+  item.className = "activity-item";
+  const icon = document.createElement("span");
+  icon.className = `activity-icon activity-${kind.color}`;
+  const iconElement = document.createElement("i");
+  iconElement.setAttribute("data-lucide", kind.icon);
+  icon.appendChild(iconElement);
+  const description = document.createElement("p");
+  description.textContent = text;
+  const time = document.createElement("small");
+  time.textContent = new Date(date).toLocaleDateString();
+  item.append(icon, description, time);
+  return item;
+}
 
-// Load user information
-function loadDashboardUser() {
+async function loadDashboard() {
+  resourceList.replaceChildren();
+  activitySection.querySelectorAll(".activity-item").forEach(item => item.remove());
+  announcementsSection.querySelectorAll(".announcement-item").forEach(item => item.remove());
+  try {
+    const [profileResult, resourceResult, uploadsResult, requestsResult, reportsResult, announcementResult] = await Promise.all([
+      apiFetch("/api/users/profile"),
+      apiFetch("/api/resources"),
+      apiFetch("/api/resources/mine"),
+      apiFetch("/api/books/requests/mine"),
+      apiFetch("/api/users/reports"),
+      apiFetch("/api/announcements")
+    ]);
 
-    if (!loggedInUser) {
-        return;
+    welcomeName.textContent = profileResult.user.fullName;
+    const announcements = announcementResult.announcements;
+    announcements.forEach((announcement, index) => {
+      const item = document.createElement("div");
+      item.className = "announcement-item";
+      const dot = document.createElement("span");
+      dot.className = `announcement-dot dot-${["blue", "green", "orange"][index % 3]}`;
+      const content = document.createElement("div");
+      const title = document.createElement("p");
+      title.textContent = announcement.title;
+      const date = document.createElement("small");
+      date.textContent = new Date(announcement.created_at).toLocaleDateString();
+      const message = document.createElement("p");
+      message.textContent = announcement.message;
+      content.append(title, message, date);
+      item.append(dot, content);
+      announcementsSection.appendChild(item);
+    });
+    if (!announcements.length) {
+      const emptyAnnouncements = document.createElement("p");
+      emptyAnnouncements.textContent = "There are no current announcements.";
+      announcementsSection.appendChild(emptyAnnouncements);
     }
 
-    welcomeName.textContent = loggedInUser.name;
-    profileName.textContent = loggedInUser.name;
-
-    profileDepartment.textContent =
-        loggedInUser.program || loggedInUser.department || "";
-
-    profileAvatar.textContent =
-        loggedInUser.name.charAt(0).toUpperCase();
-
-}
-
-
-// Get file extension
-function getFileExtension(fileName) {
-
-    if (!fileName || !fileName.includes(".")) {
-        return "FILE";
+    const resources = resourceResult.resources.slice(0, 5);
+    resources.forEach(resource => resourceList.appendChild(resourceItem(resource)));
+    if (!resources.length) {
+      const empty = document.createElement("p");
+      empty.textContent = "No approved resources have been shared yet.";
+      resourceList.appendChild(empty);
     }
 
-    return fileName.split(".").pop().toUpperCase();
-
-}
-
-
-// Display recently uploaded resources
-function displayRecentResources() {
-
-    let resources = getData("resources");
-
-    // Get resources uploaded by current user
-    let userResources = resources.filter(function(resource) {
-
-        return loggedInUser &&
-            resource.uploader === loggedInUser.name;
-
+    const activities = [];
+    uploadsResult.resources.forEach(resource => activities.push({
+      date: resource.created_at,
+      text: `You uploaded ${resource.title}`,
+      kind: { icon: "upload", color: "green" }
+    }));
+    requestsResult.requests.forEach(request => activities.push({
+      date: request.created_at,
+      text: `You requested ${request.title}`,
+      kind: { icon: "book-open", color: "purple" }
+    }));
+    reportsResult.reports.forEach(report => activities.push({
+      date: report.created_at,
+      text: `You reported ${report.title}`,
+      kind: { icon: "flag", color: "red" }
+    }));
+    activities.sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 5).forEach(activity => {
+      activitySection.appendChild(activityItem(activity.text, activity.date, activity.kind));
     });
-
-    // Show latest uploads first
-    userResources.reverse();
-
-    userResources.forEach(function(resource) {
-
-        let item = document.createElement("div");
-        item.className = "resource-item dashboard-added-resource";
-
-        // File icon
-        let fileIcon = document.createElement("div");
-
-        let extension = getFileExtension(resource.fileName);
-
-        fileIcon.className = "file-icon";
-
-        if (extension === "PDF") {
-            fileIcon.classList.add("file-pdf");
-        } else if (extension === "PPT" || extension === "PPTX") {
-            fileIcon.classList.add("file-ppt");
-        } else {
-            fileIcon.classList.add("file-green");
-        }
-
-        fileIcon.textContent = extension;
-
-        // Resource details
-        let details = document.createElement("div");
-        details.className = "resource-details";
-
-        let title = document.createElement("h3");
-        title.textContent = resource.title;
-
-        let tags = document.createElement("div");
-        tags.className = "resource-tags";
-
-        let departmentTag = document.createElement("span");
-        departmentTag.textContent = resource.department || "Department";
-
-        let semesterTag = document.createElement("span");
-        semesterTag.textContent = "Semester " + resource.semester;
-
-        let categoryTag = document.createElement("span");
-        categoryTag.textContent = resource.category || "Resource";
-
-        let uploadedBy = document.createElement("p");
-        uploadedBy.className = "uploaded-by";
-        uploadedBy.textContent = "Uploaded by " + resource.uploader;
-
-        tags.appendChild(departmentTag);
-        tags.appendChild(semesterTag);
-        tags.appendChild(categoryTag);
-
-        details.appendChild(title);
-        details.appendChild(tags);
-        details.appendChild(uploadedBy);
-
-        // Resource date and status
-        let meta = document.createElement("div");
-        meta.className = "resource-meta";
-
-        let date = document.createElement("p");
-        date.textContent = resource.date || "Recently";
-
-        let status = document.createElement("span");
-        status.textContent = resource.status || "Pending Approval";
-
-        meta.appendChild(date);
-        meta.appendChild(status);
-
-        // Download button
-        let downloadButton = document.createElement("a");
-        downloadButton.href = "#";
-        downloadButton.className = "download-button";
-        downloadButton.textContent = "Download";
-
-        downloadButton.addEventListener("click", function(event) {
-
-            event.preventDefault();
-
-            showMessage(
-                "The actual file is not stored yet. File downloads will work after backend integration."
-            );
-
-        });
-
-        // Add elements
-        item.appendChild(fileIcon);
-        item.appendChild(details);
-        item.appendChild(meta);
-        item.appendChild(downloadButton);
-
-        resourceList.appendChild(item);
-
-    });
-
-}
-
-
-// Display recent user activity
-function displayRecentActivity() {
-
-    let resources = getData("resources");
-    let requests = getData("bookRequests");
-    let reports = getData("reports");
-
-    let activities = [];
-
-    if (!loggedInUser) {
-        return;
+    if (!activities.length) {
+      const empty = document.createElement("p");
+      empty.textContent = "Your recent activity will appear here.";
+      activitySection.appendChild(empty);
     }
 
-    // User uploads
-    resources.forEach(function(resource) {
-
-        if (resource.uploader === loggedInUser.name) {
-
-            activities.push({
-                text: "You uploaded " + resource.title,
-                date: resource.date,
-                type: "upload"
-            });
-
-        }
-
-    });
-
-    // User borrowing requests
-    requests.forEach(function(request) {
-
-        if (request.requesterEmail === loggedInUser.email) {
-
-            activities.push({
-                text: "You requested " + request.bookTitle,
-                date: request.requestDate,
-                type: "request"
-            });
-
-        }
-
-    });
-
-    // User reports
-    reports.forEach(function(report) {
-
-        if (report.reporterEmail === loggedInUser.email) {
-
-            activities.push({
-                text: "You reported " + report.title,
-                date: report.date,
-                type: "report"
-            });
-
-        }
-
-    });
-
-    // Display latest activity first
-    activities.reverse();
-
-    activities.forEach(function(activity) {
-
-        let item = document.createElement("div");
-        item.className = "activity-item";
-
-        let icon = document.createElement("span");
-        icon.className = "activity-icon";
-        let iconName;
-
-        if (activity.type === "upload") {
-            icon.classList.add("activity-green");
-            iconName = "upload";
-        } else if (activity.type === "request") {
-            icon.classList.add("activity-purple");
-            iconName = "book-open";
-        } else {
-            icon.classList.add("activity-red");
-            iconName = "flag";
-        }
-
-        let iconElement = document.createElement("i");
-        iconElement.setAttribute("data-lucide", iconName);
-        icon.appendChild(iconElement);
-
-        let text = document.createElement("p");
-        text.textContent = activity.text;
-
-        let date = document.createElement("small");
-        date.textContent = activity.date || "Recently";
-
-        item.appendChild(icon);
-        item.appendChild(text);
-        item.appendChild(date);
-
-        activitySection.appendChild(item);
-
-    });
-
+    const categories = [...new Set(resourceResult.resources.map(item => item.category).filter(Boolean))].sort();
+    categorySelect.replaceChildren(new Option("All", "All"), ...categories.map(value => new Option(value, value)));
+    if (window.lucide) lucide.createIcons();
+  } catch (error) {
+    const message = document.createElement("p");
+    message.textContent = error.message;
+    resourceList.appendChild(message);
+  }
 }
 
-
-// Search dashboard resources
-function searchDashboardResources() {
-
-    let searchText = searchInput.value.toLowerCase().trim();
-
-    let selectedCategory = categorySelect.value;
-
-    let resourceItems = document.querySelectorAll(".resource-item");
-
-    resourceItems.forEach(function(item) {
-
-        let resourceText = item.textContent.toLowerCase();
-
-        let matchesSearch = resourceText.includes(searchText);
-
-        let matchesCategory =
-            selectedCategory === "All" ||
-            resourceText.includes(selectedCategory.toLowerCase());
-
-        if (matchesSearch && matchesCategory) {
-            item.style.display = "";
-        } else {
-            item.style.display = "none";
-        }
-
-    });
-
+function filterDashboardResources() {
+  const query = searchInput.value.trim().toLowerCase();
+  const selectedCategory = categorySelect.value;
+  resourceList.querySelectorAll(".resource-item").forEach(item => {
+    const matchesText = item.textContent.toLowerCase().includes(query);
+    const matchesCategory = selectedCategory === "All" ||
+      item.querySelectorAll(".resource-tags span")[2]?.textContent === selectedCategory;
+    item.hidden = !matchesText || !matchesCategory;
+  });
 }
 
-
-// Search button
-searchButton.addEventListener("click", function() {
-
-    searchDashboardResources();
-
+searchButton.addEventListener("click", filterDashboardResources);
+searchInput.addEventListener("keydown", event => {
+  if (event.key === "Enter") filterDashboardResources();
 });
-
-
-// Search when pressing Enter
-searchInput.addEventListener("keydown", function(event) {
-
-    if (event.key === "Enter") {
-        searchDashboardResources();
-    }
-
-});
-
-
-// Update search when category changes
-categorySelect.addEventListener("change", function() {
-
-    searchDashboardResources();
-
-});
-
-
-// Prevent demo download links from pretending to download
-let downloadButtons = document.querySelectorAll(
-    ".resource-list .download-button"
-);
-
-downloadButtons.forEach(function(button) {
-
-    button.addEventListener("click", function(event) {
-
-        event.preventDefault();
-
-        showMessage(
-            "Downloads will be available after actual file storage is implemented."
-        );
-
-    });
-
-});
-
-
-// Load dashboard
-loadDashboardUser();
-displayRecentResources();
-displayRecentActivity();
-lucide.createIcons();
+categorySelect.addEventListener("change", filterDashboardResources);
+loadDashboard();

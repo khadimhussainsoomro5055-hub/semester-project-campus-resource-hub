@@ -223,12 +223,14 @@
                                 name="email_otp"
                                 inputmode="numeric"
                                 autocomplete="one-time-code"
+                                pattern="[0-9]{6}"
                                 maxlength="6"
                                 placeholder="Enter OTP"
+                                required
                             >
                         </div>
                         <button type="button" class="verify-email-button" id="verifyEmailButton">
-                            Verify Email
+                            Send OTP
                         </button>
                     </div>
                     <small class="verification-status" id="emailVerificationStatus" aria-live="polite"></small>

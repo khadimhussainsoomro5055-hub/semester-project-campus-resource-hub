@@ -1,58 +1,34 @@
+const contentType = document.getElementById("content-type");
+const resourceTitle = document.getElementById("resource-title");
+const resourceLink = document.getElementById("resource-link");
+const reason = document.getElementById("reason");
+const description = document.getElementById("description");
+const reportForm = document.querySelector(".report-form-panel form");
 
-let contentType = document.getElementById("content-type");
-let resourceTitle = document.getElementById("resource-title");
-let resourceLink = document.getElementById("resource-link");
-let reason = document.getElementById("reason");
-let description = document.getElementById("description");
+reportForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!reportForm.reportValidity()) return;
 
-let submitButton = document.querySelector(".primary-btn");
-let reportForm = document.querySelector(".report-form-panel form");
-
-
-// Submit report
-submitButton.addEventListener("click", function() {
-
-    // Check required fields
-    if (!reportForm.checkValidity()) {
-        reportForm.reportValidity();
-        return;
-    }
-
-    // Get logged-in user
-    let loggedInUser = JSON.parse(
-        localStorage.getItem("loggedInUser")
-    );
-
-    // Get existing reports
-    let reports = getData("reports");
-
-    // Create new report
-    let newReport = {
-        id: Date.now(),
-
+  const rawId = resourceLink.value.trim();
+  const idMatch = rawId.match(/\d+/);
+  const submitButton = reportForm.querySelector('button[type="submit"]');
+  if (submitButton) submitButton.disabled = true;
+  try {
+    const result = await apiFetch("/api/users/reports", {
+      method: "POST",
+      body: {
         contentType: contentType.value,
         title: resourceTitle.value.trim(),
-        resourceLink: resourceLink.value.trim(),
-
+        itemId: idMatch ? idMatch[0] : "",
         reason: reason.value,
-        description: description.value.trim(),
-
-        reporter: loggedInUser ? loggedInUser.name : "Guest",
-        reporterEmail: loggedInUser ? loggedInUser.email : "",
-
-        date: new Date().toLocaleDateString(),
-        status: "Pending"
-    };
-
-    // Save report
-    reports.push(newReport);
-
-    saveData("reports", reports);
-
-    // Show confirmation
-    showMessage("Your report has been submitted successfully.");
-
-    // Clear form
+        details: description.value.trim()
+      }
+    });
+    showMessage(result.message);
     reportForm.reset();
-
+  } catch (error) {
+    showMessage(error.message);
+  } finally {
+    if (submitButton) submitButton.disabled = false;
+  }
 });

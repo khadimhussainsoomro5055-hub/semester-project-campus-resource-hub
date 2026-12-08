@@ -15,6 +15,8 @@ This branch adds the Node.js/Express backend foundation while retaining the exis
 
 Alternatively, run the SQL file from the MySQL command line.
 
+If you already created the database using an older version of the schema, run `database/migrations/2026-12-interactive-data.sql` once to add the interactive profile, book, report, announcement, and support tables/columns. Do not run that one-time migration after importing the updated schema into a new database.
+
 ## 2. Configure environment variables
 1. Copy `.env.example` to a new file named `.env`.
 2. For a standard XAMPP installation, use:
@@ -24,7 +26,7 @@ Alternatively, run the SQL file from the MySQL command line.
    - `DB_PASSWORD=` (blank only if your local XAMPP root account has no password)
    - `DB_NAME=campus_resource_hub`
 3. Generate a long random `SESSION_SECRET`.
-4. Set `IBA_EMAIL_DOMAINS` to the official email domain used by your university. The starter default is `iba.edu.pk`; confirm it against your actual student email addresses.
+4. `IBA_EMAIL_DOMAINS` defaults to `iba-suk.edu.pk`. If your institution uses more than one official domain, list them comma-separated.
 5. Configure Gmail SMTP:
    - Enable 2-Step Verification on the Google account.
    - Create a Google App Password.
@@ -33,6 +35,7 @@ Alternatively, run the SQL file from the MySQL command line.
    - Never commit `.env` or share the App Password.
 
 Gmail SMTP uses port 587 with STARTTLS (`SMTP_SECURE=false`).
+Signup requires a six-digit email verification code. Configure valid SMTP credentials before requesting a code; it expires after 10 minutes and can be entered up to five times.
 
 ## 3. Install and run
 ```bash
@@ -44,17 +47,39 @@ Open http://localhost:3000/landing-page.html.
 ## 4. Initial administrator
 Public registration always creates a student account. To promote your own account after registering, run this query in phpMyAdmin (replace the email):
 ```sql
-UPDATE users SET role = 'admin' WHERE email = 'your-official-email@iba.edu.pk';
+UPDATE users SET role = 'admin' WHERE email = 'your-official-email@iba-suk.edu.pk';
 ```
-Log out and log in again so the new role is loaded into your session.
+Log in with that same account email and password; there is no separate or hard-coded admin password. The login API reads the role from MySQL and redirects admins to `admin.html`. Log out and back in after promoting the account so the new role is loaded into the session.
 
 ## 5. API endpoints currently included
+- `POST /api/auth/signup-otp`
+- `POST /api/auth/verify-signup-otp`
 - `POST /api/auth/register`
 - `POST /api/auth/login`
 - `POST /api/auth/logout`
 - `GET /api/auth/me`
 - `POST /api/auth/forgot-password`
 - `POST /api/auth/reset-password`
+- `GET /api/users/profile`
+- `PUT /api/users/profile`
+- `GET /api/users/profile-photo`
+- `POST /api/users/profile-photo` (multipart form; file field: `photo`)
+- `POST /api/users/password`
+- `GET /api/users/preferences`
+- `PUT /api/users/preferences`
+- `GET /api/users/notifications`
+- `PATCH /api/users/notifications/:id/read`
+- `GET /api/users/reports`
+- `POST /api/users/reports`
+- `POST /api/users/support-messages`
+- `GET /api/users/bookmarks`
+- `PUT /api/users/bookmarks/:id`
+- `DELETE /api/users/bookmarks/:id`
+- `GET /api/admin/overview`
+- `GET /api/admin/:section`
+- `PATCH /api/admin/:section/:id`
+- `POST /api/admin/announcements`
+- `GET /api/announcements`
 - `GET /api/resources/categories`
 - `GET /api/resources` (approved resources)
 - `GET /api/resources/mine`
@@ -64,16 +89,20 @@ Log out and log in again so the new role is loaded into your session.
 - `PATCH /api/resources/admin/:id/review`
 - `GET /api/books`
 - `POST /api/books`
+- `GET /api/books/:id`
 - `GET /api/books/requests/mine`
 - `POST /api/books/:id/requests`
 - `PATCH /api/books/requests/:id/respond`
+- `PATCH /api/books/requests/:id/cancel`
+- `PATCH /api/books/requests/:id/return`
 - `GET /api/health`
 
 All API routes except login, registration, password reset, and health require an authenticated session. Admin review routes require the admin role.
 
 ## Important notes
-- This is the first backend integration stage. The existing page scripts still need to be migrated from localStorage/demo data to these APIs and tested page-by-page.
-- Uploaded documents are stored under `uploads/resources`; the database stores their metadata and path. Do not expose the uploads folder through static hosting.
+- Interactive dashboard, resource, book, settings, report, support, notification, and admin data is loaded from MySQL through these APIs. Informational page copy remains static.
+- Existing installations must run the one-time migration described above before using the new profile, report, book, announcement, and support workflows.
+- Uploaded documents and profile photos are stored under `uploads`; the database stores their metadata and paths. Do not expose the uploads folder through static hosting.
 - For production deployment, use HTTPS, a strong session secret, secure cookie settings, backups, and a proper SMTP account configuration.
 
 

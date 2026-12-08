@@ -1,360 +1,178 @@
+const fullName = document.getElementById("full-name");
+const email = document.getElementById("email");
+const department = document.getElementById("department");
+const semester = document.getElementById("semester");
+const phone = document.getElementById("phone");
+const campus = document.getElementById("campus");
+const bio = document.getElementById("bio");
+const editButton = document.querySelector(".edit-profile-button");
+const saveButton = document.querySelector(".save-changes-button");
+const profilePhoto = document.getElementById("profile-photo");
+const profileAvatar = document.querySelector(".large-profile-avatar");
+const currentPassword = document.getElementById("current-password");
+const newPassword = document.getElementById("new-password");
+const confirmPassword = document.getElementById("confirm-password");
+const updatePasswordButton = document.querySelector(".update-password-button");
+let loggedInUser = null;
+let preferences = { notifications: [], privacy: [] };
 
-let loggedInUser = JSON.parse(
-    localStorage.getItem("loggedInUser")
-);
+function setProfileEditing(editable) {
+  fullName.disabled = !editable;
+  semester.disabled = !editable;
+  phone.disabled = !editable;
+  campus.disabled = !editable;
+  bio.disabled = !editable;
+  saveButton.disabled = !editable;
+  editButton.style.display = editable ? "none" : "inline-flex";
+}
 
-// Profile fields
-let fullName = document.getElementById("full-name");
-let email = document.getElementById("email");
-let department = document.getElementById("department");
-let semester = document.getElementById("semester");
-let phone = document.getElementById("phone");
-let campus = document.getElementById("campus");
-let bio = document.getElementById("bio");
-
-let editButton = document.querySelector(".edit-profile-button");
-let saveButton = document.querySelector(".save-changes-button");
-
-
-// Load user information
-function loadProfile() {
-
-    if (!loggedInUser) {
-        showMessage("Please log in to manage your settings.");
-        return;
-    }
-
-    fullName.value = loggedInUser.name || "";
+async function loadProfile() {
+  try {
+    const result = await apiFetch("/api/users/profile");
+    loggedInUser = result.user;
+    fullName.value = loggedInUser.fullName || "";
     email.value = loggedInUser.email || "";
     department.value = loggedInUser.department || "";
     semester.value = loggedInUser.semester || "";
     phone.value = loggedInUser.phone || "";
     campus.value = loggedInUser.campus || "";
     bio.value = loggedInUser.bio || "";
-
+    profileAvatar.textContent = loggedInUser.fullName.charAt(0).toUpperCase();
+    if (loggedInUser.profilePhoto) {
+      profileAvatar.style.backgroundImage = `url("/api/users/profile-photo?v=${Date.now()}")`;
+      profileAvatar.style.backgroundSize = "cover";
+      profileAvatar.style.backgroundPosition = "center";
+      profileAvatar.textContent = "";
+    }
     setProfileEditing(false);
+  } catch (error) {
+    showMessage(error.message);
+    window.location.assign("/login.html");
+  }
 }
 
+editButton.addEventListener("click", () => setProfileEditing(true));
 
-// Enable or disable profile editing
-function setProfileEditing(editable) {
-
-    fullName.disabled = !editable;
-    semester.disabled = !editable;
-    phone.disabled = !editable;
-    campus.disabled = !editable;
-    bio.disabled = !editable;
-
-    saveButton.disabled = !editable;
-
-    editButton.style.display = editable ? "none" : "inline-flex";
-}
-
-
-// Edit profile button
-editButton.addEventListener("click", function() {
-
-    if (!loggedInUser) {
-        showMessage("Please log in first.");
-        return;
-    }
-
-    setProfileEditing(true);
-
-});
-
-
-// Save profile information
-saveButton.addEventListener("click", function() {
-
-    if (!loggedInUser) {
-        showMessage("Please log in first.");
-        return;
-    }
-
-    if (fullName.value.trim() === "") {
-        showMessage("Please enter your name.");
-        return;
-    }
-
-    // Update user information
-    loggedInUser.name = fullName.value.trim();
+saveButton.addEventListener("click", async () => {
+  if (!fullName.value.trim()) {
+    showMessage("Please enter your name.");
+    return;
+  }
+  saveButton.disabled = true;
+  try {
+    const result = await apiFetch("/api/users/profile", {
+      method: "PUT",
+      body: {
+        fullName: fullName.value.trim(),
+        semester: semester.value,
+        phone: phone.value.trim(),
+        campus: campus.value.trim(),
+        bio: bio.value.trim()
+      }
+    });
+    loggedInUser.fullName = fullName.value.trim();
     loggedInUser.semester = semester.value;
     loggedInUser.phone = phone.value.trim();
     loggedInUser.campus = campus.value.trim();
     loggedInUser.bio = bio.value.trim();
-
-    // Get all registered users
-    let users = getData("users");
-
-    // Find current user
-    let userIndex = users.findIndex(function(user) {
-        return user.email === loggedInUser.email;
-    });
-
-    if (userIndex !== -1) {
-
-        users[userIndex] = loggedInUser;
-
-        saveData("users", users);
-    }
-
-    // Update logged-in user
-    localStorage.setItem(
-        "loggedInUser",
-        JSON.stringify(loggedInUser)
-    );
-
-    showMessage("Profile updated successfully.");
-
+    showMessage(result.message);
     setProfileEditing(false);
-
+  } catch (error) {
+    showMessage(error.message);
+    saveButton.disabled = false;
+  }
 });
 
-
-// Change password
-let currentPassword = document.getElementById("current-password");
-let newPassword = document.getElementById("new-password");
-let confirmPassword = document.getElementById("confirm-password");
-
-let updatePasswordButton = document.querySelector(
-    ".update-password-button"
-);
-
-updatePasswordButton.addEventListener("click", function() {
-
-    if (!loggedInUser) {
-        showMessage("Please log in first.");
-        return;
-    }
-
-    if (
-        currentPassword.value === "" ||
-        newPassword.value === "" ||
-        confirmPassword.value === ""
-    ) {
-        showMessage("Please fill in all password fields.");
-        return;
-    }
-
-    if (currentPassword.value !== loggedInUser.password) {
-        showMessage("Your current password is incorrect.");
-        return;
-    }
-
-    if (newPassword.value.length < 8) {
-        showMessage("New password must contain at least 8 characters.");
-        return;
-    }
-
-    if (newPassword.value !== confirmPassword.value) {
-        showMessage("New passwords do not match.");
-        return;
-    }
-
-    if (currentPassword.value === newPassword.value) {
-        showMessage("Please choose a different password.");
-        return;
-    }
-
-    // Update password
-    loggedInUser.password = newPassword.value;
-
-    let users = getData("users");
-
-    let userIndex = users.findIndex(function(user) {
-        return user.email === loggedInUser.email;
+updatePasswordButton.addEventListener("click", async () => {
+  if (!currentPassword.value || !newPassword.value || !confirmPassword.value) {
+    showMessage("Please fill in all password fields.");
+    return;
+  }
+  if (newPassword.value !== confirmPassword.value) {
+    showMessage("New passwords do not match.");
+    return;
+  }
+  if (currentPassword.value === newPassword.value) {
+    showMessage("Please choose a different password.");
+    return;
+  }
+  updatePasswordButton.disabled = true;
+  try {
+    const result = await apiFetch("/api/users/password", {
+      method: "POST",
+      body: { currentPassword: currentPassword.value, newPassword: newPassword.value }
     });
-
-    if (userIndex !== -1) {
-
-        users[userIndex] = loggedInUser;
-
-        saveData("users", users);
-    }
-
-    localStorage.setItem(
-        "loggedInUser",
-        JSON.stringify(loggedInUser)
-    );
-
-    // Clear password fields
     currentPassword.value = "";
     newPassword.value = "";
     confirmPassword.value = "";
-
-    showMessage("Password updated successfully.");
-
+    showMessage(result.message);
+  } catch (error) {
+    showMessage(error.message);
+  } finally {
+    updatePasswordButton.disabled = false;
+  }
 });
 
-
-// Show and hide passwords
-let passwordToggles = document.querySelectorAll(".password-toggle");
-
-passwordToggles.forEach(function(button) {
-
-    button.addEventListener("click", function() {
-
-        let input = button.parentElement.querySelector("input");
-
-        if (input.type === "password") {
-            input.type = "text";
-        } else {
-            input.type = "password";
-        }
-
-    });
-
+document.querySelectorAll(".password-toggle").forEach(button => {
+  button.addEventListener("click", () => {
+    const input = button.parentElement.querySelector("input");
+    input.type = input.type === "password" ? "text" : "password";
+  });
 });
 
-
-// Profile picture preview
-let profilePhoto = document.getElementById("profile-photo");
-let profileAvatar = document.querySelector(".large-profile-avatar");
-
-profilePhoto.addEventListener("change", function() {
-
-    let file = profilePhoto.files[0];
-
-    if (!file) {
-        return;
-    }
-
-    if (!file.type.startsWith("image/")) {
-        showMessage("Please select an image file.");
-        profilePhoto.value = "";
-        return;
-    }
-
-    if (file.size > 2 * 1024 * 1024) {
-        showMessage("Image size must be less than 2MB.");
-        profilePhoto.value = "";
-        return;
-    }
-
-    let reader = new FileReader();
-
-    reader.onload = function(event) {
-
-        profileAvatar.style.backgroundImage =
-            "url('" + event.target.result + "')";
-
-        profileAvatar.style.backgroundSize = "cover";
-        profileAvatar.style.backgroundPosition = "center";
-        profileAvatar.textContent = "";
-
-    };
-
-    reader.readAsDataURL(file);
-
+profilePhoto.addEventListener("change", async () => {
+  const file = profilePhoto.files[0];
+  if (!file) return;
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 2 * 1024 * 1024) {
+    showMessage("Choose a JPG, PNG or WebP image smaller than 2 MB.");
+    profilePhoto.value = "";
+    return;
+  }
+  const formData = new FormData();
+  formData.append("photo", file);
+  try {
+    await apiFetch("/api/users/profile-photo", { method: "POST", body: formData });
+    profileAvatar.style.backgroundImage = `url("/api/users/profile-photo?v=${Date.now()}")`;
+    profileAvatar.style.backgroundSize = "cover";
+    profileAvatar.style.backgroundPosition = "center";
+    profileAvatar.textContent = "";
+  } catch (error) {
+    showMessage(error.message);
+  }
 });
 
-
-// Save notification and privacy preferences
-function savePreferences() {
-
-    if (!loggedInUser) {
-        return;
-    }
-
-    let notificationOptions = document.querySelectorAll(
-        ".notification-card .setting-option input"
-    );
-
-    let privacyOptions = document.querySelectorAll(
-        ".privacy-card .setting-option input"
-    );
-
-    let preferences = {
-        notifications: [],
-        privacy: []
-    };
-
-    notificationOptions.forEach(function(input) {
-        preferences.notifications.push(input.checked);
-    });
-
-    privacyOptions.forEach(function(input) {
-        preferences.privacy.push(input.checked);
-    });
-
-    let allSettings = getData("userSettings");
-
-    let userIndex = allSettings.findIndex(function(item) {
-        return item.email === loggedInUser.email;
-    });
-
-    let userSettings = {
-        email: loggedInUser.email,
-        preferences: preferences
-    };
-
-    if (userIndex === -1) {
-        allSettings.push(userSettings);
-    } else {
-        allSettings[userIndex] = userSettings;
-    }
-
-    saveData("userSettings", allSettings);
-
+async function savePreferences() {
+  preferences.notifications = Array.from(
+    document.querySelectorAll(".notification-card .setting-option input"),
+    input => input.checked
+  );
+  preferences.privacy = Array.from(
+    document.querySelectorAll(".privacy-card .setting-option input"),
+    input => input.checked
+  );
+  try {
+    await apiFetch("/api/users/preferences", { method: "PUT", body: preferences });
+  } catch (error) {
+    showMessage(error.message);
+  }
 }
 
-
-// Load notification and privacy preferences
-function loadPreferences() {
-
-    if (!loggedInUser) {
-        return;
-    }
-
-    let allSettings = getData("userSettings");
-
-    let userSettings = allSettings.find(function(item) {
-        return item.email === loggedInUser.email;
+async function loadPreferences() {
+  try {
+    const result = await apiFetch("/api/users/preferences");
+    preferences = result.preferences;
+    document.querySelectorAll(".notification-card .setting-option input").forEach((input, index) => {
+      input.checked = preferences.notifications[index] ?? input.checked;
     });
-
-    if (!userSettings) {
-        return;
-    }
-
-    let notificationOptions = document.querySelectorAll(
-        ".notification-card .setting-option input"
-    );
-
-    let privacyOptions = document.querySelectorAll(
-        ".privacy-card .setting-option input"
-    );
-
-    notificationOptions.forEach(function(input, index) {
-
-        input.checked =
-            userSettings.preferences.notifications[index];
-
+    document.querySelectorAll(".privacy-card .setting-option input").forEach((input, index) => {
+      input.checked = preferences.privacy[index] ?? input.checked;
     });
-
-    privacyOptions.forEach(function(input, index) {
-
-        input.checked =
-            userSettings.preferences.privacy[index];
-
-    });
-
+  } catch (error) {
+    showMessage(error.message);
+  }
 }
 
+document.querySelectorAll(".notification-card .setting-option input, .privacy-card .setting-option input")
+  .forEach(input => input.addEventListener("change", savePreferences));
 
-// Save preferences when a setting changes
-let allPreferenceInputs = document.querySelectorAll(
-    ".notification-card .setting-option input, " +
-    ".privacy-card .setting-option input"
-);
-
-allPreferenceInputs.forEach(function(input) {
-
-    input.addEventListener("change", savePreferences);
-
-});
-
-
-// Load saved information
-loadProfile();
-loadPreferences();
+Promise.all([loadProfile(), loadPreferences()]);

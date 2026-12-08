@@ -149,15 +149,15 @@
 
                 <button type="button" class="notification-button" aria-label="Notifications">
                     <i data-lucide="bell"></i>
-                    <span class="notification-count">3</span>
+                    <span class="notification-count"></span>
                 </button>
 
                 <div class="profile-info">
 
-                    <div class="profile-avatar">K</div>
+                    <div class="profile-avatar"></div>
 
                     <div>
-                        <h4>Khadim Hussain</h4>
+                        <h4></h4>
                         <p>BS Software Engineering</p>
                     </div>
 
@@ -194,7 +194,7 @@
                     </div>
 
                     <div class="summary-info">
-                        <h3>5</h3>
+                        <h3>0</h3>
                         <p>Total Requests</p>
                     </div>
                 </div>
@@ -205,7 +205,7 @@
                     </div>
 
                     <div class="summary-info">
-                        <h3>1</h3>
+                        <h3>0</h3>
                         <p>Pending Requests</p>
                     </div>
                 </div>
@@ -216,7 +216,7 @@
                     </div>
 
                     <div class="summary-info">
-                        <h3>1</h3>
+                        <h3>0</h3>
                         <p>Approved Requests</p>
                     </div>
                 </div>
@@ -227,7 +227,7 @@
                     </div>
 
                     <div class="summary-info">
-                        <h3>1</h3>
+                        <h3>0</h3>
                         <p>Completed Requests</p>
                     </div>
                 </div>
@@ -244,9 +244,7 @@
                         <p>View and manage all your book requests.</p>
                     </div>
 
-                    <span class="total-request-label">
-                        5 Requests
-                    </span>
+                    <span class="total-request-label">0 Requests</span>
                 </div>
 
 
@@ -255,39 +253,39 @@
 
                     <div class="request-tabs">
 
-                        <a href="#" class="request-tab active-tab">
+                        <a href="#" class="request-tab active-tab" data-status="all">
                             All
-                            <span>5</span>
+                            <span>0</span>
                         </a>
 
-                        <a href="#" class="request-tab">
+                        <a href="#" class="request-tab" data-status="pending">
                             <i data-lucide="clock"></i>
                             Pending
-                            <span>1</span>
+                            <span>0</span>
                         </a>
 
-                        <a href="#" class="request-tab">
+                        <a href="#" class="request-tab" data-status="accepted">
                             <i data-lucide="check-circle"></i>
-                            Approved
-                            <span>1</span>
+                            Accepted
+                            <span>0</span>
                         </a>
 
-                        <a href="#" class="request-tab">
+                        <a href="#" class="request-tab" data-status="rejected">
                             <i data-lucide="x-circle"></i>
                             Rejected
-                            <span>1</span>
+                            <span>0</span>
                         </a>
 
-                        <a href="#" class="request-tab">
-                            <i data-lucide="corner-up-left"></i>
-                            Returned
-                            <span>1</span>
+                        <a href="#" class="request-tab" data-status="cancelled">
+                            <i data-lucide="ban"></i>
+                            Cancelled
+                            <span>0</span>
                         </a>
 
-                        <a href="#" class="request-tab">
+                        <a href="#" class="request-tab" data-status="returned">
                             <i data-lucide="check-check"></i>
-                            Completed
-                            <span>1</span>
+                            Returned
+                            <span>0</span>
                         </a>
 
                     </div>
@@ -318,418 +316,7 @@
 
                 <!-- REQUEST LIST -->
                 <div class="requests-list">
-
-
-                    <!-- REQUEST 1 -->
-                    <article class="request-card">
-
-                        <div class="request-book">
-
-                            <div class="request-cover cover-one">
-                                <small>COMPUTER SCIENCE</small>
-                                <h3>OPERATING<br>SYSTEMS</h3>
-                                <i data-lucide="settings"></i>
-                            </div>
-
-                            <div class="request-book-info">
-                                <h3>Operating System Concepts</h3>
-
-                                <div class="book-meta">
-                                    <span>
-                                        <i data-lucide="graduation-cap"></i>
-                                        Computer Science
-                                    </span>
-
-                                    <span>
-                                        <i data-lucide="layers"></i>
-                                        Semester 4
-                                    </span>
-                                </div>
-
-                                <span class="book-type">
-                                    <i data-lucide="book"></i>
-                                    Physical Book
-                                </span>
-                            </div>
-
-                        </div>
-
-                        <div class="request-owner">
-                            <span class="detail-label">BOOK OWNER</span>
-
-                            <div class="owner-name">
-                                <div class="owner-avatar">U</div>
-
-                                <div>
-                                    <h4>Usman Bhatti</h4>
-                                    <p>Student</p>
-                                </div>
-                            </div>
-
-                            <p class="owner-location">
-                                <i data-lucide="map-pin"></i>
-                                On-campus (CS Block)
-                            </p>
-                        </div>
-
-                        <div class="request-date">
-                            <span class="detail-label">REQUEST DATE</span>
-
-                            <p>
-                                <i data-lucide="calendar-days"></i>
-                                Oct 15, 2026
-                            </p>
-                        </div>
-
-                        <div class="request-status">
-                            <span class="status-badge pending-status">
-                                <i data-lucide="clock"></i>
-                                Pending
-                            </span>
-
-                            <p>Waiting for owner's response</p>
-                        </div>
-
-                        <div class="request-actions">
-                            <a href="#" class="details-button">
-                                <i data-lucide="eye"></i>
-                                View Details
-                            </a>
-
-                            <a href="#" class="cancel-button">
-                                <i data-lucide="x"></i>
-                                Cancel Request
-                            </a>
-                        </div>
-
-                    </article>
-
-
-                    <!-- REQUEST 2 -->
-                    <article class="request-card">
-
-                        <div class="request-book">
-
-                            <div class="request-cover cover-two">
-                                <small>MATHEMATICS</small>
-                                <h3>LINEAR<br>ALGEBRA</h3>
-                                <i data-lucide="sigma"></i>
-                            </div>
-
-                            <div class="request-book-info">
-                                <h3>Linear Algebra</h3>
-
-                                <div class="book-meta">
-                                    <span>
-                                        <i data-lucide="graduation-cap"></i>
-                                        Mathematics
-                                    </span>
-
-                                    <span>
-                                        <i data-lucide="layers"></i>
-                                        Semester 1
-                                    </span>
-                                </div>
-
-                                <span class="book-type">
-                                    <i data-lucide="book"></i>
-                                    Physical Book
-                                </span>
-                            </div>
-
-                        </div>
-
-                        <div class="request-owner">
-                            <span class="detail-label">BOOK OWNER</span>
-
-                            <div class="owner-name">
-                                <div class="owner-avatar">F</div>
-
-                                <div>
-                                    <h4>Fatima Ali</h4>
-                                    <p>Student</p>
-                                </div>
-                            </div>
-
-                            <p class="owner-location">
-                                <i data-lucide="map-pin"></i>
-                                On-campus (Hostel B)
-                            </p>
-                        </div>
-
-                        <div class="request-date">
-                            <span class="detail-label">REQUEST DATE</span>
-
-                            <p>
-                                <i data-lucide="calendar-days"></i>
-                                Oct 8, 2026
-                            </p>
-                        </div>
-
-                        <div class="request-status">
-                            <span class="status-badge approved-status">
-                                <i data-lucide="check-circle"></i>
-                                Approved
-                            </span>
-
-                            <p>Arrange pickup with the owner</p>
-                        </div>
-
-                        <div class="request-actions">
-                            <a href="#" class="details-button">
-                                <i data-lucide="eye"></i>
-                                View Details
-                            </a>
-
-                            <a href="#" class="received-button">
-                                <i data-lucide="book-open-check"></i>
-                                Mark as Received
-                            </a>
-                        </div>
-
-                    </article>
-
-
-                    <!-- REQUEST 3 -->
-                    <article class="request-card">
-
-                        <div class="request-book">
-
-                            <div class="request-cover cover-three">
-                                <small>COMPUTER SCIENCE</small>
-                                <h3>DATABASE<br>SYSTEM<br>CONCEPTS</h3>
-                                <i data-lucide="database"></i>
-                            </div>
-
-                            <div class="request-book-info">
-                                <h3>Database System Concepts</h3>
-
-                                <div class="book-meta">
-                                    <span>
-                                        <i data-lucide="graduation-cap"></i>
-                                        Computer Science
-                                    </span>
-
-                                    <span>
-                                        <i data-lucide="layers"></i>
-                                        Semester 3
-                                    </span>
-                                </div>
-
-                                <span class="book-type">
-                                    <i data-lucide="book"></i>
-                                    Physical Book
-                                </span>
-                            </div>
-
-                        </div>
-
-                        <div class="request-owner">
-                            <span class="detail-label">BOOK OWNER</span>
-
-                            <div class="owner-name">
-                                <div class="owner-avatar">H</div>
-
-                                <div>
-                                    <h4>Hira Memon</h4>
-                                    <p>Student</p>
-                                </div>
-                            </div>
-
-                            <p class="owner-location">
-                                <i data-lucide="map-pin"></i>
-                                On-campus (CS Block)
-                            </p>
-                        </div>
-
-                        <div class="request-date">
-                            <span class="detail-label">REQUEST DATE</span>
-
-                            <p>
-                                <i data-lucide="calendar-days"></i>
-                                Oct 1, 2026
-                            </p>
-                        </div>
-
-                        <div class="request-status">
-                            <span class="status-badge rejected-status">
-                                <i data-lucide="x-circle"></i>
-                                Rejected
-                            </span>
-
-                            <p>Request declined by the owner</p>
-                        </div>
-
-                        <div class="request-actions">
-                            <a href="#" class="details-button">
-                                <i data-lucide="eye"></i>
-                                View Details
-                            </a>
-                        </div>
-
-                    </article>
-
-
-                    <!-- REQUEST 4 -->
-                    <article class="request-card">
-
-                        <div class="request-book">
-
-                            <div class="request-cover cover-four">
-                                <small>PHYSICS</small>
-                                <h3>UNIVERSITY<br>PHYSICS</h3>
-                                <i data-lucide="atom"></i>
-                            </div>
-
-                            <div class="request-book-info">
-                                <h3>University Physics</h3>
-
-                                <div class="book-meta">
-                                    <span>
-                                        <i data-lucide="graduation-cap"></i>
-                                        Physics
-                                    </span>
-
-                                    <span>
-                                        <i data-lucide="layers"></i>
-                                        Semester 2
-                                    </span>
-                                </div>
-
-                                <span class="book-type">
-                                    <i data-lucide="book"></i>
-                                    Physical Book
-                                </span>
-                            </div>
-
-                        </div>
-
-                        <div class="request-owner">
-                            <span class="detail-label">BOOK OWNER</span>
-
-                            <div class="owner-name">
-                                <div class="owner-avatar">I</div>
-
-                                <div>
-                                    <h4>Imran Ali</h4>
-                                    <p>Student</p>
-                                </div>
-                            </div>
-
-                            <p class="owner-location">
-                                <i data-lucide="map-pin"></i>
-                                On-campus (Science Block)
-                            </p>
-                        </div>
-
-                        <div class="request-date">
-                            <span class="detail-label">REQUEST DATE</span>
-
-                            <p>
-                                <i data-lucide="calendar-days"></i>
-                                Sep 25, 2026
-                            </p>
-                        </div>
-
-                        <div class="request-status">
-                            <span class="status-badge returned-status">
-                                <i data-lucide="corner-up-left"></i>
-                                Returned
-                            </span>
-
-                            <p>Book successfully returned</p>
-                        </div>
-
-                        <div class="request-actions">
-                            <a href="#" class="details-button">
-                                <i data-lucide="eye"></i>
-                                View Details
-                            </a>
-                        </div>
-
-                    </article>
-
-
-                    <!-- REQUEST 5 -->
-                    <article class="request-card">
-
-                        <div class="request-book">
-
-                            <div class="request-cover cover-five">
-                                <small>CHEMISTRY</small>
-                                <h3>ORGANIC<br>CHEMISTRY</h3>
-                                <i data-lucide="flask-conical"></i>
-                            </div>
-
-                            <div class="request-book-info">
-                                <h3>Organic Chemistry</h3>
-
-                                <div class="book-meta">
-                                    <span>
-                                        <i data-lucide="graduation-cap"></i>
-                                        Chemistry
-                                    </span>
-
-                                    <span>
-                                        <i data-lucide="layers"></i>
-                                        Semester 4
-                                    </span>
-                                </div>
-
-                                <span class="book-type">
-                                    <i data-lucide="book"></i>
-                                    Physical Book
-                                </span>
-                            </div>
-
-                        </div>
-
-                        <div class="request-owner">
-                            <span class="detail-label">BOOK OWNER</span>
-
-                            <div class="owner-name">
-                                <div class="owner-avatar">S</div>
-
-                                <div>
-                                    <h4>Sara Memon</h4>
-                                    <p>Student</p>
-                                </div>
-                            </div>
-
-                            <p class="owner-location">
-                                <i data-lucide="map-pin"></i>
-                                On-campus (Hostel A)
-                            </p>
-                        </div>
-
-                        <div class="request-date">
-                            <span class="detail-label">REQUEST DATE</span>
-
-                            <p>
-                                <i data-lucide="calendar-days"></i>
-                                Sep 10, 2026
-                            </p>
-                        </div>
-
-                        <div class="request-status">
-                            <span class="status-badge completed-status">
-                                <i data-lucide="check-check"></i>
-                                Completed
-                            </span>
-
-                            <p>Book received and returned</p>
-                        </div>
-
-                        <div class="request-actions">
-                            <a href="#" class="details-button">
-                                <i data-lucide="eye"></i>
-                                View Details
-                            </a>
-                        </div>
-
-                    </article>
-
-                </div>
+</div>
 
 
                 <!-- PAGINATION -->

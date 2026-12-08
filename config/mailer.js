@@ -12,8 +12,7 @@ const transporter = nodemailer.createTransport({
 
 async function sendMail({ to, subject, text, html }) {
   if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
-    console.warn("SMTP is not configured; email was not sent.");
-    return null;
+    throw new Error("SMTP is not configured.");
   }
 
   return transporter.sendMail({

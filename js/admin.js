@@ -1,321 +1,236 @@
-// Check admin login
-
-startAdmin();
-
-function startAdmin() {
-
-    const sections = {
-        Dashboard: [
-            "resources", "layout-dashboard",
-            ["title", "uploader", "category", "status"],
-            ["Approve", "Reject"]
-        ],
-
-        "Manage Resources": [
-            "resources", "files",
-            ["title", "uploader", "category", "status"],
-            ["Approve", "Reject", "Delete"]
-        ],
-
-        "Manage Students": [
-            "users", "users",
-            ["name", "email", "department", "semester"],
-            []
-        ],
-
-        "Physical Books": [
-            "books", "book-open",
-            ["title", "author", "owner", "status"],
-            ["Delete"]
-        ],
-
-        "Book Requests": [
-            "bookRequests", "clipboard-list",
-            ["bookTitle", "requesterEmail", "status"],
-            []
-        ],
-
-        Reports: [
-            "reports", "flag",
-            ["title", "reason", "reporter", "status"],
-            ["Resolve", "Reject"]
-        ],
-
-        "Password Reset": [
-            "passwordResetRequests", "key-round",
-            ["email", "date", "status"],
-            ["Approve", "Reject"]
-        ],
-
-        "Support Messages": [
-            "supportMessages", "message-square",
-            ["subject", "sender", "status"],
-            ["Resolve"]
-        ]
-    };
-
-    const $ = id => document.getElementById(id);
-
-    let current = "Dashboard";
-
-    function pending(record) {
-        return /^pending/i.test(record.status || "");
-    }
-
-    function element(tag, text, className = "") {
-        let node = document.createElement(tag);
-        node.textContent = text;
-        node.className = className;
-        return node;
-    }
-
-    // Sidebar Menu
-
-    for (let name in sections) {
-
-        let button = element("button", "", "menu-item");
-
-        button.innerHTML = `
-            <span class="menu-icon">
-                <i data-lucide="${sections[name][1]}"></i>
-            </span>
-            ${name}
-        `;
-
-        button.onclick = function () {
-            current = name;
-            $("search").value = "";
-            $("filter").value = "";
-            render();
-        };
-
-        $("menu").append(button);
-    }
-
-    // Dashboard Statistics
-
-    function showStats() {
-
-        $("stats").replaceChildren();
-
-        if (current !== "Dashboard") return;
-
-        let cards = [
-            ["Registered Students", getData("users").filter(u => u.role !== "admin").length],
-            ["Total Resources", getData("resources").length],
-            ["Pending Approvals", getData("resources").filter(pending).length],
-            ["Open Reports", getData("reports").filter(pending).length]
-        ];
-
-        for (let [label, count] of cards) {
-
-            let card = element("div", "", "admin-stat");
-
-            card.append(
-                element("span", label),
-                element("strong", count)
-            );
-
-            $("stats").append(card);
-        }
-    }
-
-    // View Details
-
-    function view(record) {
-
-        $("detailBody").replaceChildren();
-
-        for (let key in record) {
-
-            if (/password|token|secret/i.test(key)) continue;
-            if (typeof record[key] === "object") continue;
-
-            $("detailBody").append(
-                element("dt", key),
-                element("dd", record[key] ?? "")
-            );
-        }
-
-        $("details").showModal();
-    }
-
-    // Update Records
-
-    function update(key, index, record, action) {
-
-        let rows = getData(key);
-
-        if (JSON.stringify(rows[index]) !== JSON.stringify(record)) {
-            render();
-            return alert("Record changed. Try again.");
-        }
-
-        if (!confirm(action + " this record?")) return;
-
-        if (action === "Delete") {
-            rows.splice(index, 1);
-        } else if (action === "Approve") {
-            rows[index].status = "Approved";
-        } else if (action === "Reject") {
-            rows[index].status = "Rejected";
-        } else if (action === "Resolve") {
-            rows[index].status = "Resolved";
-        }
-
-        saveData(key, rows);
-        render();
-
-        $("message").textContent = "Record updated.";
-    }
-
-    // Display Records
-
-    function render() {
-
-        let [key, icon, fields, actions] = sections[current];
-
-        let rows = getData(key);
-
-        $("heading").textContent = current === "Dashboard"
-            ? "Admin Dashboard" : current;
-
-        $("tableTitle").textContent = current === "Dashboard"
-            ? "Pending Resource Approvals" : current;
-
-        for (let button of $("menu").children) {
-            button.classList.toggle(
-                "active",
-                button.textContent.trim() === current
-            );
-        }
-
-        showStats();
-
-        // Status Filter
-
-        let selected = $("filter").value;
-
-        $("filter").replaceChildren(
-            new Option("All statuses", "")
-        );
-
-        let statuses = new Set(
-            rows.map(r => r.status || "Not specified")
-        );
-
-        for (let status of statuses) {
-            $("filter").add(new Option(status, status));
-        }
-
-        if ([...$("filter").options].some(o => o.value === selected)) {
-            $("filter").value = selected;
-        }
-
-        // Table Headings
-
-        let head = element("tr", "");
-
-        for (let field of [...fields, "Actions"]) {
-            head.append(
-                element("th", field.replace(/([A-Z])/g, " $1"))
-            );
-        }
-
-        $("thead").replaceChildren(head);
-        $("tbody").replaceChildren();
-
-        let count = 0;
-
-        // Table Rows
-
-        rows.forEach((record, index) => {
-
-            if (current === "Dashboard" && !pending(record)) return;
-
-            if (key === "users" && record.role === "admin") return;
-
-            if ($("filter").value &&
-                (record.status || "Not specified") !== $("filter").value) {
-                return;
-            }
-
-            let query = $("search").value.toLowerCase();
-
-            let match = fields.some(field =>
-                String(record[field] || "").toLowerCase().includes(query)
-            );
-
-            if (!match) return;
-
-            let row = element("tr", "");
-
-            for (let field of fields) {
-                row.append(element("td", record[field] ?? "—"));
-            }
-
-            let cell = element("td", "");
-
-            let button = element("button", "View");
-
-            button.onclick = () => view(record);
-
-            cell.append(button);
-
-            // Action Buttons
-
-            for (let action of actions) {
-
-                if (["Approve", "Reject"].includes(action) &&
-                    !pending(record)) continue;
-
-                if (action === "Resolve" &&
-                    record.status === "Resolved") continue;
-
-                let className = "";
-
-                if (action === "Approve") {
-                    className = "approve";
-                } else if (action === "Delete" || action === "Reject") {
-                    className = "danger";
-                }
-
-                let button = element("button", action, className);
-
-                button.onclick = () => update(key, index, record, action);
-
-                cell.append(button);
-            }
-
-            row.append(cell);
-            $("tbody").append(row);
-
-            count++;
-        });
-
-        $("empty").hidden = count !== 0;
-        $("count").textContent = "Showing " + count + " records";
-
-        if (window.lucide) {
-            lucide.createIcons();
-        }
-    }
-
-    // Event Listeners
-
-    $("search").oninput = render;
-    $("filter").onchange = render;
-
-    $("closeDetails").onclick = function () {
-        $("details").close();
-    };
-
-    $("logout").onclick = function () {
-        localStorage.removeItem("loggedInUser");
-        location.href = "login.html";
-    };
-
-    window.addEventListener("storage", render);
-
-    render();
+const sections = {
+  Dashboard: {
+    api: "resources",
+    fields: ["title", "uploader", "category", "status"],
+    actions: ["Approve", "Reject"]
+  },
+  "Manage Resources": {
+    api: "resources",
+    fields: ["title", "uploader", "category", "status"],
+    actions: ["Approve", "Reject", "Delete"]
+  },
+  "Manage Students": {
+    api: "students",
+    fields: ["name", "email", "department", "semester", "status"],
+    actions: []
+  },
+  "Physical Books": {
+    api: "books",
+    fields: ["title", "author", "owner", "status"],
+    actions: ["Delete"]
+  },
+  "Book Requests": {
+    api: "requests",
+    fields: ["bookTitle", "requesterEmail", "status"],
+    actions: []
+  },
+  Reports: {
+    api: "reports",
+    fields: ["title", "contentType", "reason", "reporter", "status"],
+    actions: ["Resolve", "Dismiss"]
+  },
+  "Password Reset": {
+    api: "passwordResets",
+    fields: ["email", "date", "status"],
+    actions: []
+  },
+  "Support Messages": {
+    api: "support",
+    fields: ["subject", "sender", "senderEmail", "message", "status"],
+    actions: ["Resolve"]
+  },
+  Announcements: {
+    api: "announcements",
+    fields: ["title", "message", "status", "created_at"],
+    actions: ["Delete"]
+  }
+};
+
+const $ = id => document.getElementById(id);
+let current = "Dashboard";
+let records = [];
+
+function element(tag, text, className = "") {
+  const node = document.createElement(tag);
+  node.textContent = text == null ? "" : String(text);
+  node.className = className;
+  return node;
 }
+
+async function loadStats() {
+  const { stats } = await apiFetch("/api/admin/overview");
+  $("stats").replaceChildren();
+  [
+    ["Registered Students", stats.students],
+    ["Total Resources", stats.resources],
+    ["Pending Approvals", stats.pendingResources],
+    ["Open Reports", stats.openReports]
+  ].forEach(([label, count]) => {
+    const card = element("div", "", "admin-stat");
+    card.append(element("span", label), element("strong", count));
+    $("stats").appendChild(card);
+  });
+}
+
+function view(record) {
+  $("detailBody").replaceChildren();
+  Object.entries(record).forEach(([key, value]) => {
+    if (value && typeof value === "object") return;
+    $("detailBody").append(element("dt", key), element("dd", value ?? ""));
+  });
+  $("details").showModal();
+}
+
+async function update(record, action) {
+  if (!confirm(`${action} this record?`)) return;
+  const endpointAction = action.toLowerCase();
+  try {
+    const result = await apiFetch(`/api/admin/${sections[current].api}/${record.id}`, {
+      method: "PATCH",
+      body: { action: endpointAction }
+    });
+    $("message").textContent = result.message;
+    await render();
+  } catch (error) {
+    $("message").textContent = error.message;
+  }
+}
+
+function actionButton(record, action) {
+  if (["Approve", "Reject"].includes(action) && record.status !== "pending") return null;
+  if (action === "Resolve" && record.status !== "pending" && record.status !== "open") return null;
+  if (action === "Dismiss" && record.status !== "open") return null;
+  if (action === "Delete" && record.status === "removed") return null;
+  if (action === "Delete" && current === "Announcements" && record.status !== "active") return null;
+  const button = element("button", action, ["Delete", "Reject", "Dismiss"].includes(action) ? "danger" : "");
+  button.type = "button";
+  button.addEventListener("click", () => update(record, action));
+  return button;
+}
+
+function renderTable() {
+  const section = sections[current];
+  const fields = section.fields;
+  const query = $("search").value.trim().toLowerCase();
+  const selectedStatus = $("filter").value;
+  $("heading").textContent = current === "Dashboard" ? "Admin Dashboard" : current;
+  $("tableTitle").textContent = current === "Dashboard" ? "Pending Resource Approvals" : current;
+  renderAnnouncementForm();
+
+  const statuses = [...new Set(records.map(record => record.status || "not specified"))];
+  $("filter").replaceChildren(new Option("All statuses", ""));
+  statuses.forEach(status => $("filter").add(new Option(status, status)));
+  if (statuses.includes(selectedStatus)) $("filter").value = selectedStatus;
+
+  const heading = element("tr", "");
+  [...fields, "Actions"].forEach(field => heading.appendChild(element("th", field.replace(/([A-Z])/g, " $1"))));
+  $("thead").replaceChildren(heading);
+  $("tbody").replaceChildren();
+
+  let count = 0;
+  records.forEach(record => {
+    if (current === "Dashboard" && record.status !== "pending") return;
+    if (selectedStatus && record.status !== selectedStatus) return;
+    if (!fields.some(field => String(record[field] ?? "").toLowerCase().includes(query))) return;
+    const row = element("tr", "");
+    fields.forEach(field => row.appendChild(element("td", record[field] ?? "—")));
+    const actions = element("td", "");
+    const detailButton = element("button", "View");
+    detailButton.type = "button";
+    detailButton.addEventListener("click", () => view(record));
+    actions.appendChild(detailButton);
+    section.actions.forEach(action => {
+      const button = actionButton(record, action);
+      if (button) actions.appendChild(button);
+    });
+    row.appendChild(actions);
+    $("tbody").appendChild(row);
+    count++;
+  });
+  $("empty").hidden = count !== 0;
+  $("count").textContent = `Showing ${count} records`;
+  if (window.lucide) lucide.createIcons();
+}
+
+function renderAnnouncementForm() {
+  const existing = document.querySelector("#announcementForm");
+  if (current !== "Announcements") {
+    if (existing) existing.remove();
+    return;
+  }
+  if (existing) return;
+  const form = document.createElement("form");
+  form.id = "announcementForm";
+  const title = document.createElement("input");
+  title.name = "title";
+  title.placeholder = "Announcement title";
+  title.maxLength = 180;
+  title.required = true;
+  const message = document.createElement("textarea");
+  message.name = "message";
+  message.placeholder = "Announcement message";
+  message.maxLength = 1000;
+  message.required = true;
+  const submit = element("button", "Publish");
+  submit.type = "submit";
+  form.append(title, message, submit);
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    submit.disabled = true;
+    try {
+      const result = await apiFetch("/api/admin/announcements", {
+        method: "POST",
+        body: { title: title.value.trim(), message: message.value.trim() }
+      });
+      $("message").textContent = result.message;
+      await render();
+    } catch (error) {
+      $("message").textContent = error.message;
+      submit.disabled = false;
+    }
+  });
+  document.querySelector(".admin-panel").insertBefore(form, document.querySelector(".table-wrap"));
+}
+
+async function render() {
+  $("message").textContent = "";
+  try {
+    const section = sections[current];
+    const result = await apiFetch(`/api/admin/${section.api}`);
+    records = result.records;
+    renderTable();
+  } catch (error) {
+    records = [];
+    renderTable();
+    $("message").textContent = error.message;
+  }
+}
+
+Object.keys(sections).forEach(name => {
+  const button = element("button", name, "menu-item");
+  button.type = "button";
+  button.addEventListener("click", () => {
+    current = name;
+    $("search").value = "";
+    $("filter").value = "";
+    document.querySelectorAll("#menu .menu-item").forEach(item => item.classList.toggle("active", item === button));
+    render();
+  });
+  $("menu").appendChild(button);
+});
+
+$("search").addEventListener("input", renderTable);
+$("filter").addEventListener("change", renderTable);
+$("closeDetails").addEventListener("click", () => $("details").close());
+$("logout").addEventListener("click", async () => {
+  try {
+    const result = await apiFetch("/api/auth/logout", { method: "POST" });
+    window.location.assign(result.redirect);
+  } catch (error) {
+    showMessage(error.message);
+  }
+});
+
+Promise.all([loadStats(), render()]).catch(error => {
+  $("message").textContent = error.message;
+});

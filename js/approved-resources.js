@@ -1,75 +1,79 @@
-const approvedGrid = document.querySelector(".resources-grid");
+const resourcesGrid = document.querySelector(".resources-grid");
 
-approvedGrid.replaceChildren();
+window.resourcesListPromise = (async function() {
+  if (!resourcesGrid) return [];
+  try {
+    const result = await apiFetch("/api/resources");
+    const resources = result.resources;
+    resourcesGrid.replaceChildren();
+    const coverNames = ["one", "two", "three", "four", "five", "six", "seven", "eight"];
 
-let approvedResources = getData("resources");
+    resources.forEach(function(resource, index) {
+      const card = document.createElement("article");
+      card.className = "resource-card";
+      card.dataset.id = resource.id;
+      card.dataset.title = resource.title;
+      card.dataset.category = resource.category;
+      card.dataset.department = resource.department || "";
+      card.dataset.semester = resource.semester || "";
+      card.dataset.downloads = resource.download_count;
+      card.dataset.createdAt = resource.created_at;
 
-for (let resource of approvedResources) {
+      const cover = document.createElement("div");
+      cover.className = `resource-cover cover-${coverNames[index % coverNames.length]}`;
+      const titleOnCover = document.createElement("h2");
+      titleOnCover.textContent = resource.course || resource.title;
+      const bookmark = document.createElement("button");
+      bookmark.type = "button";
+      bookmark.className = "bookmark";
+      bookmark.dataset.resourceId = resource.id;
+      bookmark.setAttribute("aria-label", "Bookmark resource");
+      bookmark.innerHTML = '<i data-lucide="bookmark"></i>';
+      const fileLabel = document.createElement("span");
+      const extension = (resource.original_file_name.split(".").pop() || "FILE").toLowerCase();
+      fileLabel.className = `file-label ${extension === "pdf" ? "pdf" : ["ppt", "pptx"].includes(extension) ? "ppt" : "doc"}`;
+      fileLabel.textContent = extension.toUpperCase();
+      cover.append(bookmark, titleOnCover, fileLabel);
 
-    if (resource.status !== "Approved") continue;
+      const info = document.createElement("div");
+      info.className = "resource-info";
+      const title = document.createElement("h3");
+      title.textContent = resource.title;
+      const tags = document.createElement("div");
+      tags.className = "resource-tags";
+      [resource.department || "—", resource.semester || "—", resource.category].forEach(value => {
+        const tag = document.createElement("span");
+        tag.textContent = value;
+        tags.appendChild(tag);
+      });
 
-    let card = document.createElement("article");
+      const meta = document.createElement("div");
+      meta.className = "resource-meta";
+      [resource.uploader, new Date(resource.created_at).toLocaleDateString()].forEach(value => {
+        const item = document.createElement("span");
+        item.textContent = value || "";
+        meta.appendChild(item);
+      });
+      const downloads = document.createElement("div");
+      downloads.className = "download-info";
+      downloads.textContent = `${resource.download_count} downloads`;
+      const download = document.createElement("a");
+      download.className = "download-button";
+      download.href = `/api/resources/${resource.id}/download`;
+      download.textContent = "Download";
+      info.append(title, tags, meta, downloads, download);
+      card.append(cover, info);
+      resourcesGrid.appendChild(card);
+    });
 
-    card.className = "resource-card";
-
-    card.innerHTML = `
-        <div class="resource-cover cover-one">
-            <h2></h2>
-            <span class="file-label pdf"></span>
-        </div>
-
-        <div class="resource-info">
-
-            <h3></h3>
-
-            <div class="resource-tags">
-                <span></span>
-                <span></span>
-                <span></span>
-            </div>
-
-            <div class="resource-meta">
-                <span></span>
-                <span></span>
-            </div>
-
-            <div class="download-info"></div>
-
-        </div>
-    `;
-
-    card.querySelector("h2").textContent =
-        resource.course || resource.title;
-
-    card.querySelector("h3").textContent =
-        resource.title;
-
-    card.querySelector(".file-label").textContent =
-        (resource.fileName || "").split(".").pop().toUpperCase() || "FILE";
-
-    let tags = card.querySelectorAll(".resource-tags span");
-
-    tags[0].textContent = resource.department;
-
-    tags[1].textContent = /^semester/i.test(resource.semester)
-        ? resource.semester
-        : "Semester " + resource.semester;
-
-    tags[2].textContent = resource.category;
-
-    let meta = card.querySelectorAll(".resource-meta span");
-
-    meta[0].textContent = resource.uploader;
-    meta[1].textContent = resource.date;
-
-    card.querySelector(".download-info").textContent =
-        (resource.downloads || 0) + " downloads";
-
-    approvedGrid.append(card);
-}
-
-window.addEventListener("storage", function (event) {
-    if (event.key === "resources") {
-        location.reload();
-    }
-});
+    if (window.lucide) lucide.createIcons();
+    return resources;
+  } catch (error) {
+    resourcesGrid.replaceChildren();
+    const message = document.createElement("p");
+    message.className = "resources-load-error";
+    message.textContent = error.message;
+    resourcesGrid.appendChild(message);
+    return [];
+  }
+})();

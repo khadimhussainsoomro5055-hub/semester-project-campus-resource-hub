@@ -5,11 +5,105 @@ const db = require("../config/database");
 const { sendMail } = require("../config/mailer");
 
 function allowedUniversityEmail(email) {
-  const domains = (process.env.IBA_EMAIL_DOMAINS || "iba.edu.pk")
+  const domains = (process.env.IBA_EMAIL_DOMAINS || "iba-suk.edu.pk")
     .split(",").map(value => value.trim().toLowerCase()).filter(Boolean);
   const domain = String(email).toLowerCase().split("@")[1];
   return domains.includes(domain);
 }
+
+function signupOtpHash(email, otp) {
+  const secret = process.env.SESSION_SECRET || "development-only-change-this-session-secret";
+  return crypto.createHmac("sha256", secret).update(`${email}:${otp}`).digest("hex");
+}
+
+function saveSession(req) {
+  return new Promise((resolve, reject) => {
+    req.session.save(error => error ? reject(error) : resolve());
+  });
+}
+
+exports.sendSignupOtp = async (req, res, next) => {
+  const email = String(req.body.email || "").trim().toLowerCase();
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) return res.status(422).json({ success: false, errors: errors.array() });
+    if (!allowedUniversityEmail(email)) {
+      return res.status(400).json({ success: false, message: "Please use your official Sukkur IBA email address." });
+    }
+
+    const [existing] = await db.execute("SELECT id FROM users WHERE email = ?", [email]);
+    if (existing.length) {
+      return res.status(409).json({ success: false, message: "An account with this email already exists." });
+    }
+
+    const otp = String(crypto.randomInt(100000, 1000000));
+    req.session.signupOtp = {
+      email,
+      hash: signupOtpHash(email, otp),
+      expiresAt: Date.now() + 10 * 60 * 1000,
+      attempts: 0,
+      verified: false
+    };
+    await saveSession(req);
+
+    try {
+      await sendMail({
+        to: email,
+        subject: "Your Campus Resource Hub verification code",
+        text: `Your email verification code is ${otp}. It expires in 10 minutes.`,
+        html: `<p>Your Campus Resource Hub email verification code is:</p><p style="font-size:24px;font-weight:bold;letter-spacing:6px">${otp}</p><p>This code expires in 10 minutes.</p>`
+      });
+    } catch (error) {
+      req.session.signupOtp = null;
+      await saveSession(req);
+      console.error("Signup OTP email failed:", error.message);
+      return res.status(503).json({
+        success: false,
+        message: "Unable to send the verification email. Check SMTP settings and try again."
+      });
+    }
+
+    res.json({ success: true, message: "A verification code has been sent to your email." });
+  } catch (error) { next(error); }
+};
+
+exports.verifySignupOtp = async (req, res, next) => {
+  const email = String(req.body.email || "").trim().toLowerCase();
+  const otp = String(req.body.otp || "").trim();
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) return res.status(422).json({ success: false, errors: errors.array() });
+    const challenge = req.session.signupOtp;
+    if (!challenge || challenge.email !== email) {
+      return res.status(400).json({ success: false, message: "Request a verification code for this email first." });
+    }
+    if (challenge.expiresAt <= Date.now()) {
+      req.session.signupOtp = null;
+      await saveSession(req);
+      return res.status(410).json({ success: false, message: "This verification code has expired. Request a new one." });
+    }
+    if (challenge.verified) {
+      return res.json({ success: true, message: "Email address verified." });
+    }
+    if (!/^\d{6}$/.test(otp) || !crypto.timingSafeEqual(
+      Buffer.from(challenge.hash, "hex"),
+      Buffer.from(signupOtpHash(email, otp), "hex")
+    )) {
+      challenge.attempts += 1;
+      if (challenge.attempts >= 5) {
+        req.session.signupOtp = null;
+        await saveSession(req);
+        return res.status(429).json({ success: false, message: "Too many incorrect attempts. Request a new code." });
+      }
+      await saveSession(req);
+      return res.status(400).json({ success: false, message: "The verification code is incorrect." });
+    }
+
+    challenge.verified = true;
+    await saveSession(req);
+    res.json({ success: true, message: "Email address verified." });
+  } catch (error) { next(error); }
+};
 
 exports.register = async (req, res, next) => {
   try {
@@ -17,9 +111,13 @@ exports.register = async (req, res, next) => {
     if (!errors.isEmpty()) return res.status(422).json({ success: false, errors: errors.array() });
 
     const { fullname, email, password } = req.body;
-    const normalizedEmail = email.trim().toLowerCase();
+    const normalizedEmail = String(email).trim().toLowerCase();
     if (!allowedUniversityEmail(normalizedEmail)) {
       return res.status(400).json({ success: false, message: "Please use your official Sukkur IBA email address." });
+    }
+    const challenge = req.session.signupOtp;
+    if (!challenge || challenge.email !== normalizedEmail || !challenge.verified || challenge.expiresAt <= Date.now()) {
+      return res.status(403).json({ success: false, message: "Verify your email address before creating an account." });
     }
 
     const [existing] = await db.execute("SELECT id FROM users WHERE email = ?", [normalizedEmail]);
@@ -31,8 +129,8 @@ exports.register = async (req, res, next) => {
       [fullname.trim(), normalizedEmail, passwordHash, req.body.department || null, req.body.program || null, req.body.semester || null, req.body.phone || null]
     );
 
-    req.session.user = { id: result.insertId, fullName: fullname.trim(), email: normalizedEmail, role: "student" };
-    await new Promise((resolve, reject) => req.session.save(err => err ? reject(err) : resolve()));
+    req.session.signupOtp = null;
+    await saveSession(req);
 
     sendMail({
       to: normalizedEmail,
@@ -41,7 +139,7 @@ exports.register = async (req, res, next) => {
       html: `<p>Hello ${escapeHtml(fullname.trim())},</p><p>Your Campus Resource Hub account has been created successfully.</p>`
     }).catch(err => console.error("Welcome email failed:", err.message));
 
-    res.status(201).json({ success: true, message: "Account created successfully.", redirect: "/index.html" });
+    res.status(201).json({ success: true, message: "Account created successfully. Please sign in.", redirect: "/login.html" });
   } catch (error) { next(error); }
 };
 

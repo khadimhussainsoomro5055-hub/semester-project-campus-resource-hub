@@ -1,106 +1,46 @@
+const faqSearch = document.querySelector(".faq-search input");
+const faqItems = document.querySelectorAll(".faq-item");
+const messageInput = document.getElementById("message");
+const subjectInput = document.getElementById("subject");
+const messageCount = document.querySelector(".message-count");
+const supportForm = messageInput.closest("form");
 
-let faqSearch = document.querySelector(".faq-search input");
-let faqItems = document.querySelectorAll(".faq-item");
+faqSearch.addEventListener("input", () => {
+  const searchText = faqSearch.value.trim().toLowerCase();
+  faqItems.forEach(item => {
+    item.hidden = !item.textContent.toLowerCase().includes(searchText);
+  });
+});
 
-let messageInput = document.getElementById("message");
-let subjectInput = document.getElementById("subject");
+messageInput.addEventListener("input", () => {
+  messageCount.textContent = `${messageInput.value.length} / 500 characters`;
+});
 
-let messageCount = document.querySelector(".message-count");
-let sendButton = document.querySelector(".send-message-button");
+supportForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const message = messageInput.value.trim();
+  if (!subjectInput.value || !message) {
+    showMessage("Choose a subject and enter your message.");
+    return;
+  }
+  if (message.length > 500) {
+    showMessage("Message cannot exceed 500 characters.");
+    return;
+  }
 
-
-// FAQ Search
-faqSearch.addEventListener("input", function() {
-
-    let searchText = faqSearch.value.toLowerCase().trim();
-
-    faqItems.forEach(function(item) {
-
-        let question = item.textContent.toLowerCase();
-
-        if (question.includes(searchText)) {
-            item.style.display = "";
-        } else {
-            item.style.display = "none";
-        }
-
+  const button = supportForm.querySelector(".send-message-button");
+  button.disabled = true;
+  try {
+    const result = await apiFetch("/api/users/support-messages", {
+      method: "POST",
+      body: { subject: subjectInput.value, message }
     });
-
-});
-
-
-// Message Character Counter
-messageInput.addEventListener("input", function() {
-
-    let currentLength = messageInput.value.length;
-
-    messageCount.textContent =
-        currentLength + " / 500 characters";
-
-});
-
-
-// Send Support Message
-sendButton.addEventListener("click", function() {
-
-    let subject = subjectInput.value;
-    let message = messageInput.value.trim();
-
-    // Check message
-    if (message === "") {
-        showMessage("Please enter your message.");
-        messageInput.focus();
-        return;
-    }
-
-    // Check message length
-    if (message.length > 500) {
-        showMessage("Message cannot exceed 500 characters.");
-        return;
-    }
-
-    // Get logged-in user
-    let loggedInUser = JSON.parse(
-        localStorage.getItem("loggedInUser")
-    );
-
-    // Get existing messages
-    let supportMessages = getData("supportMessages");
-
-    // Create new support message
-    let newMessage = {
-
-        id: Date.now(),
-
-        subject: subject,
-        message: message,
-
-        sender: loggedInUser
-            ? loggedInUser.name
-            : "Guest",
-
-        senderEmail: loggedInUser
-            ? loggedInUser.email
-            : "",
-
-        date: new Date().toLocaleDateString(),
-
-        status: "Pending"
-
-    };
-
-    // Save message
-    supportMessages.push(newMessage);
-
-    saveData("supportMessages", supportMessages);
-
-    // Show confirmation
-    showMessage("Your message has been submitted successfully.");
-
-    // Clear form
-    messageInput.value = "";
-
-    // Reset counter
+    showMessage(result.message);
+    supportForm.reset();
     messageCount.textContent = "Maximum 500 characters";
-
+  } catch (error) {
+    showMessage(error.message);
+  } finally {
+    button.disabled = false;
+  }
 });

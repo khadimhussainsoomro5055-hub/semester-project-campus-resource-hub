@@ -47,6 +47,9 @@ app.use(session({
 app.use("/api/auth/login", rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: "draft-7", legacyHeaders: false }));
 app.use("/api/auth/forgot-password", rateLimit({ windowMs: 60 * 60 * 1000, limit: 5, standardHeaders: "draft-7", legacyHeaders: false }));
 app.use("/api/auth", require("./routes/authRoutes"));
+app.use("/api/users", require("./routes/userRoutes"));
+app.use("/api/admin", require("./routes/adminRoutes"));
+app.use("/api/announcements", require("./routes/announcementRoutes"));
 app.use("/api/resources", require("./routes/resourceRoutes"));
 app.use("/api/books", require("./routes/bookRoutes"));
 
@@ -78,6 +81,7 @@ app.get("/api/health", async (_req, res, next) => {
 app.use((err, req, res, _next) => {
   console.error(err);
   if (err.code === "LIMIT_FILE_SIZE") return res.status(413).json({ success: false, message: "File is larger than the configured upload limit." });
+  if (err.code === "INVALID_PROFILE_PHOTO") return res.status(400).json({ success: false, message: err.message });
   if (err.name === "MulterError" || err.message?.startsWith("Only PDF")) {
     return res.status(400).json({ success: false, message: err.message });
   }

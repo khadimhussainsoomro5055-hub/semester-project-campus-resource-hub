@@ -4,9 +4,7 @@ const categorySelect = document.getElementById("category");
 
 async function loadResourceCategories() {
   try {
-    const response = await fetch("/api/resources/categories", { credentials: "same-origin" });
-    if (!response.ok) throw new Error("Unable to load categories.");
-    const result = await response.json();
+    const result = await apiFetch("/api/resources/categories");
     categorySelect.innerHTML = '<option value="">Select category</option>';
     result.categories.forEach(category => {
       const option = document.createElement("option");
@@ -15,7 +13,8 @@ async function loadResourceCategories() {
       categorySelect.appendChild(option);
     });
   } catch (error) {
-    console.error(error);
+    categorySelect.disabled = true;
+    showMessage(error.message);
   }
 }
 

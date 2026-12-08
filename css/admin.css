@@ -104,6 +104,21 @@
     color: #b42318;
 }
 
+#announcementForm {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+#announcementForm input,
+#announcementForm textarea {
+    width: 100%;
+    padding: 9px;
+    border: 1px solid var(--color-border, #e1e9f5);
+    border-radius: 7px;
+    font: inherit;
+}
+
 /* Record Details */
 
 #details {
