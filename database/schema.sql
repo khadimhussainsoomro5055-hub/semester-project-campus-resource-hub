@@ -2,6 +2,18 @@ CREATE DATABASE IF NOT EXISTS campus_resource_hub
   CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE campus_resource_hub;
 
+
+CREATE TABLE IF NOT EXISTS registration_otps (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  email VARCHAR(190) NOT NULL,
+  otp_hash CHAR(64) NOT NULL,
+  expires_at DATETIME NOT NULL,
+  used_at DATETIME NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_registration_otps_email_created (email, created_at),
+  INDEX idx_registration_otps_expiry (expires_at)
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS users (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   full_name VARCHAR(120) NOT NULL,
@@ -62,6 +74,8 @@ CREATE TABLE IF NOT EXISTS book_listings (
   user_id BIGINT UNSIGNED NOT NULL,
   title VARCHAR(180) NOT NULL,
   author VARCHAR(180) NULL,
+  department VARCHAR(120) NULL,
+  semester VARCHAR(30) NULL,
   condition_label ENUM('new','like_new','good','fair') NOT NULL DEFAULT 'good',
   description TEXT NULL,
   cover_path VARCHAR(500) NULL,
@@ -91,14 +105,16 @@ CREATE TABLE IF NOT EXISTS book_requests (
 
 CREATE TABLE IF NOT EXISTS reports (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  resource_id BIGINT UNSIGNED NOT NULL,
+  resource_id BIGINT UNSIGNED NULL,
+  book_id BIGINT UNSIGNED NULL,
   reporter_id BIGINT UNSIGNED NOT NULL,
   reason VARCHAR(100) NOT NULL,
   details TEXT NULL,
   status ENUM('open','reviewed','dismissed') NOT NULL DEFAULT 'open',
   reviewed_by BIGINT UNSIGNED NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT fk_reports_resource FOREIGN KEY (resource_id) REFERENCES resources(id),
+  CONSTRAINT fk_reports_resource FOREIGN KEY (resource_id) REFERENCES resources(id) ON DELETE SET NULL,
+  CONSTRAINT fk_reports_book FOREIGN KEY (book_id) REFERENCES book_listings(id) ON DELETE SET NULL,
   CONSTRAINT fk_reports_reporter FOREIGN KEY (reporter_id) REFERENCES users(id),
   CONSTRAINT fk_reports_reviewer FOREIGN KEY (reviewed_by) REFERENCES users(id) ON DELETE SET NULL,
   INDEX idx_reports_status (status)
@@ -135,3 +151,24 @@ INSERT IGNORE INTO categories (name, description) VALUES
 ('Laboratory Manuals', 'Lab manuals and practical material'),
 ('Presentations', 'Lecture presentations and slides'),
 ('Other', 'Other relevant academic resources');
+
+
+CREATE TABLE IF NOT EXISTS support_messages (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT UNSIGNED NOT NULL,
+  subject VARCHAR(120) NOT NULL,
+  message TEXT NOT NULL,
+  status ENUM('open','resolved','closed') NOT NULL DEFAULT 'open',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_support_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  INDEX idx_support_status (status,created_at)
+) ENGINE=InnoDB;
+
+
+CREATE TABLE IF NOT EXISTS user_preferences (
+  user_id BIGINT UNSIGNED PRIMARY KEY,
+  notifications JSON NOT NULL,
+  privacy JSON NOT NULL,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_preferences_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;

@@ -3,6 +3,7 @@ const { body } = require("express-validator");
 const auth = require("../controllers/authController");
 const { requireAuth } = require("../middleware/auth");
 
+router.post("/send-registration-otp", auth.sendRegistrationOtp);
 router.post("/register", [
   body("fullname").trim().isLength({ min: 2, max: 120 }),
   body("email").isEmail().normalizeEmail(),
@@ -16,5 +17,6 @@ router.post("/logout", requireAuth, auth.logout);
 router.get("/me", requireAuth, auth.me);
 router.post("/forgot-password", auth.forgotPassword);
 router.post("/reset-password", auth.resetPassword);
+router.post("/change-password", requireAuth, auth.changePassword);
 
 module.exports = router;

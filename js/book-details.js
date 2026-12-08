@@ -1,51 +1,14 @@
-
-// Get the borrow button
-let borrowButton = document.querySelector(".primary-btn");
-
-// Run when the button is clicked
-borrowButton.addEventListener("click", function() {
-
-    // Get logged-in user
-    let loggedInUser = JSON.parse(
-        localStorage.getItem("loggedInUser")
-    );
-
-    // Check whether user is logged in
-    if (!loggedInUser) {
-        alert("Please login before requesting a book.");
-        window.location.href = "login.html";
-        return;
-    }
-
-    // Get existing requests
-    let requests = getData("bookRequests");
-
-    // Check if request already exists
-    let existingRequest = requests.find(function(request) {
-        return request.bookTitle === "Data Structures and Algorithms" &&
-               request.requesterEmail === loggedInUser.email;
-    });
-
-    if (existingRequest) {
-        alert("You have already requested this book.");
-        return;
-    }
-
-    // Create a new request
-    let newRequest = {
-        id: Date.now(),
-        bookTitle: "Data Structures and Algorithms",
-        owner: "Ali Raza",
-        requester: loggedInUser.name,
-        requesterEmail: loggedInUser.email,
-        status: "Pending",
-        requestDate: new Date().toLocaleDateString()
-    };
-
-    // Save request
-    requests.push(newRequest);
-    saveData("bookRequests", requests);
-
-    alert("Your borrowing request has been submitted successfully!");
-
-});
+(async function(){
+ const id=new URLSearchParams(location.search).get("id");
+ const button=document.querySelector(".primary-btn");
+ if(!id){if(button)button.disabled=true;return;}
+ try{
+  const {books}=await apiRequest("/api/books");
+  const book=books.find(b=>String(b.id)===id);
+  if(!book)throw new Error("This book is no longer available.");
+  const title=document.querySelector(".book-intro h1, .book-overview h1, .book-title");
+  if(title)title.textContent=book.title;
+  const subtitle=document.querySelector(".book-subtitle");if(subtitle)subtitle.textContent="By "+(book.author||"Not specified")+" • Shared by "+book.owner;
+  if(button)button.addEventListener("click",async()=>{try{const r=await apiRequest("/api/books/"+id+"/requests",{method:"POST",body:JSON.stringify({message:"I would like to borrow this book."})});alert(r.message);}catch(e){alert(e.message);}});
+ }catch(e){alert(e.message);}
+})();
